@@ -27,7 +27,7 @@ from .infrastructure.in_process_admission import InProcessRunAdmission
 from .infrastructure.isolated_worker import IsolatedWorker
 from .infrastructure.parallel_lab import ParallelLab
 from .infrastructure.process_worker import ProcessWorker
-from .infrastructure.worker_profiles import ISOLATED_PROFILE, PROCESS_PROFILE
+from .infrastructure.worker_profiles import ISOLATED_PROFILE, MAX_WORKER_SLOTS, PROCESS_PROFILE
 from .infrastructure.worker_jobs import (configure_isolated_capacity, configure_lab_capacity, enable_pilot,
                                        execution_policy, require_pilot)
 from .infrastructure.worker_recovery import recover_abandoned_ff, recover_abandoned_v2
@@ -175,14 +175,14 @@ class SeparatedComparisonWorker(ComparisonV2Coordinator):
         with self.uow() as tx:
             require_pilot(tx.session)
             slots = tx.worker_jobs.slots()
-            if (len(slots) == 2 and self.profile != slots[1].lab
-                    or len(slots) == 1 and self.lane == 2
-                    or self.lane is not None and execution_policy(tx.session).mixed):
+            tx.worker_jobs.require_worker_profile(slots, self.profile, self.lane)
+            if self.lane is not None and execution_policy(tx.session).mixed:
                 raise RunError("LAB_SCOPE_MISMATCH", "El worker no está inscrito en el entorno paralelo acreditado.")
         logger.info("worker_v2_ready max_active=%s pool_limit=%s", self.max_active, self.pool.size())
         stopping_at = None
         maintenance_at = monotonic() + 15
         sample_at = monotonic()
+        registration_at = monotonic()
         healthy = True
         try:
             while True:
@@ -203,6 +203,11 @@ class SeparatedComparisonWorker(ComparisonV2Coordinator):
                             if isinstance(self.resources, ProcessWorker):
                                 identifier = self.job.comparison.comparison_id if self.job is not None else None
                                 logger.info("bounded_worker_resources comparison_id=%s %s", identifier, sample)
+                                if not stop.is_set() and monotonic() >= registration_at:
+                                    with self.uow() as tx:
+                                        tx.session.execute(text("SET LOCAL lock_timeout = '250ms'"))
+                                        tx.worker_jobs.ready(self.lane)
+                                    registration_at = monotonic() + 4
                             else:
                                 logger.info("parallel_host_resources %s", sample)
                         except RunError:
@@ -250,7 +255,7 @@ def main(argv=None):
     flags.add_argument("--lab-worker", type=int, choices=(1, 2), help="Run one enrolled Linux laboratory candidate")
     flags.add_argument("--isolated-capacity", type=int, choices=(1, 2), help="Change isolated V2 capacity on drained local PostgreSQL")
     flags.add_argument("--isolated-worker", type=int, choices=(1, 2), help="Run one worker in a dedicated kernel cgroup")
-    flags.add_argument("--bounded-worker", type=int, choices=(1, 2), help=argparse.SUPPRESS)
+    flags.add_argument("--bounded-worker", type=int, choices=range(1, MAX_WORKER_SLOTS + 1), help=argparse.SUPPRESS)
     flags.add_argument("--bounded-capacity", type=int, choices=(1, 2), help="Configure bounded workers on local PostgreSQL")
     parser.add_argument("--lab-slice", help="Name of the dedicated cgroup v2 slice for both laboratory candidates")
     args = parser.parse_args(argv)

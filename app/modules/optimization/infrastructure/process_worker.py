@@ -8,7 +8,7 @@ import resource
 from ..application.comparison_limits import MIB
 from ..application.errors import RunError
 from .process_lifecycle import process_identity, process_scope
-from .worker_profiles import PROCESS_PROFILE
+from .worker_profiles import MAX_WORKER_SLOTS, PROCESS_PROFILE
 
 
 DYNO_MEMORY_MIB = 1024
@@ -46,7 +46,7 @@ def prepare_process_worker(lane):
     try:
         privileges = status("self")
         caps = int(privileges["CapPrm"], 16) | int(privileges["CapEff"], 16)
-        if os.getuid() == 0 or caps & ((1 << 21) | (1 << 24)) or lane not in (1, 2):
+        if os.getuid() == 0 or caps & ((1 << 21) | (1 << 24)) or not 1 <= lane <= MAX_WORKER_SLOTS:
             raise ValueError("The worker must run without resource-admin privileges")
         hard_limit(resource.RLIMIT_AS, ADDRESS_LIMIT)
         hard_limit(resource.RLIMIT_NPROC, PROCESS_LIMIT)
@@ -68,7 +68,7 @@ class ProcessWorker:
     def discover(cls, lane):
         try:
             cores = os.sched_getaffinity(0)
-            if len(cores) != 1 or lane not in (1, 2):
+            if len(cores) != 1 or not 1 <= lane <= MAX_WORKER_SLOTS:
                 raise ValueError("Process worker affinity is not established")
             guard = cls(lane, process_scope(), next(iter(cores)))
             guard.check(admission=True)

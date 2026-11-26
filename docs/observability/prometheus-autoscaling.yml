@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 2s
+scrape_configs:
+  - job_name: newglass-autoscaling
+    static_configs:
+      - targets: ["127.0.0.1:9167"]
+        labels:
+          experiment: fixed
+      - targets: ["127.0.0.1:9168"]
+        labels:
+          experiment: adaptive

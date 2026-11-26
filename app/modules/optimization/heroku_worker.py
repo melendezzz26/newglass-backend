@@ -1,12 +1,13 @@
 """Start one fenced work slot with inherited limits on a dedicated dyno."""
 import os
+import re
 
 
 def main():
-    dyno = os.environ.get("DYNO")
-    if dyno not in {"worker.1", "worker.2"}:
-        raise SystemExit("The bounded worker requires worker.1 or worker.2.")
-    lane = int(dyno[-1])
+    name = re.fullmatch(r"worker\.([1-9][0-9]?)", os.environ.get("DYNO", ""))
+    if name is None:
+        raise SystemExit("The bounded worker requires a numbered worker dyno.")
+    lane = int(name[1])
     for name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
         os.environ[name] = "1"
     from .infrastructure.process_worker import DYNO_MEMORY_MIB, prepare_process_worker

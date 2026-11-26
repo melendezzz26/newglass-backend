@@ -15,7 +15,7 @@ from ..application.supervision_contracts import identity
 from .process_lifecycle import process_identity, process_scope
 from .progress import ProgressJournal
 from .stock_protection import protect_stock, release_stock
-from .worker_profiles import FIXED_LANE_PROFILES, ISOLATED_PROFILE
+from .worker_profiles import FIXED_LANE_PROFILES, ISOLATED_PROFILE, MAX_WORKER_SLOTS, PROCESS_PROFILE
 
 HEARTBEAT_LIMIT = timedelta(seconds=10)
 
@@ -161,18 +161,27 @@ class WorkerJobs:
         if lock:
             query = query.with_for_update(read=True)
         slots = self.session.scalars(query).all()
-        if [slot.id for slot in slots] not in ([1], [1, 2]):
+        if (not 1 <= len(slots) <= MAX_WORKER_SLOTS
+                or [slot.id for slot in slots] != list(range(1, len(slots) + 1))
+                or len(slots) > 2 and any(slot.lab != PROCESS_PROFILE for slot in slots[1:])):
             raise RunError("RESOURCE_UNAVAILABLE", "No se pudo acreditar la capacidad global del worker.")
         return slots
 
+    def require_worker_profile(self, slots, profile, lane):
+        enrolled = slots[-1].lab
+        if (len(slots) > 1 and (enrolled != profile or (enrolled in FIXED_LANE_PROFILES) != (lane is not None))
+                or lane is not None and not 1 <= lane <= len(slots)):
+            raise RunError("LAB_SCOPE_MISMATCH", "El worker no pertenece al perfil paralelo acreditado.")
+
+    def ready(self, lane):
+        self.session.execute(update(Slot).where(Slot.id == lane).values(ready_at=func.clock_timestamp()))
+
     def next_waiting(self, lab=None, *, lane=None):
         slots = self.slots(lock=True)
-        profile = slots[-1].lab
-        if (len(slots) == 2 and (profile != lab or (profile in FIXED_LANE_PROFILES) != (lane in (1, 2)))
-                or len(slots) == 1 and lane not in (None, 1)):
-            raise RunError("LAB_SCOPE_MISMATCH", "El worker no pertenece al perfil paralelo acreditado.")
+        self.require_worker_profile(slots, lab, lane)
         active = dict(self.session.execute(select(Job.slot, Job.kind).where(Job.slot.is_not(None))).all())
-        free = [slot.id for slot in slots if slot.id not in active and (lane is None or lane == slot.id)]
+        free = [slot.id for slot in slots if not slot.draining and slot.id not in active
+                and (lane is None or lane == slot.id)]
         if not free or any(kind != "V2" for kind in active.values()):
             return None
         waiting = self.session.scalar(select(Job).where(Job.state == "WAITING")
@@ -296,6 +305,8 @@ def configure_lab_capacity(tx, profile):
     if policy is None or not policy.pilot:
         raise RunError("RESOURCE_UNAVAILABLE", "Activa primero el perfil de worker separado.")
     slots = tx.worker_jobs.slots()
+    if len(slots) > 2 or any(slot.draining for slot in slots):
+        raise RunError("RESOURCE_UNAVAILABLE", "La capacidad está administrada por el controlador de escalamiento.")
     second = slots[-1] if len(slots) == 2 else None
     if profile in FIXED_LANE_PROFILES or (second is not None and second.lab in FIXED_LANE_PROFILES):
         raise RunError("RESOURCE_UNAVAILABLE", "Usa el control de capacidad para workers aislados.")
@@ -317,6 +328,8 @@ def configure_isolated_capacity(tx, *, enabled, profile=ISOLATED_PROFILE):
     if policy is None or not policy.pilot or policy.mixed:
         raise RunError("RESOURCE_UNAVAILABLE", "Se requiere la política activa exclusiva de V2.")
     slots = tx.worker_jobs.slots()
+    if len(slots) > 2 or any(slot.draining for slot in slots):
+        raise RunError("RESOURCE_UNAVAILABLE", "La capacidad está administrada por el controlador de escalamiento.")
     second = slots[-1] if len(slots) == 2 else None
     if profile not in FIXED_LANE_PROFILES or second is not None and second.lab != profile:
         raise RunError("RESOURCE_UNAVAILABLE", "Desactiva antes la capacidad del perfil anterior.")

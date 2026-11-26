@@ -1,0 +1,481 @@
+{
+  "__inputs": [
+    {
+      "name": "PROMETHEUS",
+      "label": "Prometheus NewGlass",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
+  ],
+  "title": "NewGlass · Escalamiento y carga mixta",
+  "uid": "newglass-autoscale",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "tags": [
+    "newglass",
+    "autoscaling"
+  ],
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Usuarios virtuales",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "newglass_locust_users",
+          "legendFormat": "{{experiment}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Procesos reales y formación objetivo",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "newglass_dynos",
+          "legendFormat": "{{experiment}} {{process}} arriba",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "newglass_dynos_desired",
+          "legendFormat": "{{experiment}} {{process}} objetivo",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Eventos de escala",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "increase(newglass_scale_events_total[1m])",
+          "legendFormat": "{{experiment}} {{process}} {{direction}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Cola y comparaciones",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "newglass_jobs_waiting",
+          "legendFormat": "{{experiment}} esperando",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "newglass_jobs_running",
+          "legendFormat": "{{experiment}} ejecutando",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "newglass_jobs_blocked",
+          "legendFormat": "{{experiment}} recuperación",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Antigüedad del más antiguo",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "newglass_oldest_wait_seconds",
+          "legendFormat": "{{experiment}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Solicitudes HTTP por segundo",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "newglass_locust_http_rps",
+          "legendFormat": "{{experiment}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Latencias HTTP por rol",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "newglass_locust_http_milliseconds",
+          "legendFormat": "{{experiment}} {{role}} p{{quantile}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Tiempo de optimización p95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "newglass_job_seconds_p95",
+          "legendFormat": "{{experiment}} {{phase}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "newglass_job_execution_seconds_mean",
+          "legendFormat": "{{experiment}} ejecución media",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "RSS por proceso",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "newglass_dyno_rss_bytes",
+          "legendFormat": "{{experiment}} {{process}}.{{instance}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "CPU observada y carga",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "newglass_dyno_cpu_cores",
+          "legendFormat": "{{experiment}} {{process}}.{{instance}} CPU",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "newglass_dyno_load_1m",
+          "legendFormat": "{{experiment}} {{process}}.{{instance}} carga 1m",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Conexiones PostgreSQL",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "newglass_database_connections",
+          "legendFormat": "{{experiment}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Errores y reinicios",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "newglass_locust_http_errors_10s",
+          "legendFormat": "{{experiment}} HTTP",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "increase(newglass_dyno_r14_total[5m])",
+          "legendFormat": "R14 {{process}}.{{instance}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "increase(newglass_dyno_r15_total[5m])",
+          "legendFormat": "R15 {{process}}.{{instance}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        },
+        {
+          "refId": "D",
+          "expr": "increase(newglass_dyno_restarts_total[5m])",
+          "legendFormat": "reinicios {{process}}.{{instance}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${PROMETHEUS}"
+          }
+        }
+      ]
+    }
+  ]
+}
