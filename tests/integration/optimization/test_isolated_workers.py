@@ -23,6 +23,7 @@ from app.modules.optimization.infrastructure.parallel_lab import counters
 from app.modules.optimization.infrastructure.process_lifecycle import process_identity
 from app.modules.optimization.infrastructure.worker_jobs import (WorkerClaim, configure_isolated_capacity,
                                                                    configure_lab_capacity, enable_pilot)
+from app.modules.optimization.infrastructure.worker_profiles import PROCESS_PROFILE
 from app.shared.security import hash_password
 from .test_comparison_v2_http_restart import (BASE, accept, activate, cancellation, operational_attempt,
                                                queue_state, summary, wait_for, wait_running, worker_db)  # noqa: F401
@@ -34,19 +35,24 @@ METHODS = ["FF", "BF", "WF", "HF", "M5", "M6-BS"]
 
 
 @contextmanager
-def start_workers(data, folder, lanes, *, partners=(), holds=()):
+def start_workers(data, folder, lanes, *, partners=(), holds=(), bounded=False):
     services = []
     scope_prefix = "newglass-separate-" + uuid4().hex[:10]
     try:
         for lane in lanes:
             name = f"{scope_prefix}-{lane}.scope"
             log = folder / (name + ".log")
+            temp = folder / name
+            temp.mkdir()
+            limits = [] if bounded else ["--property=MemoryMax=512M", "--property=MemorySwapMax=0",
+                                         "--property=CPUQuota=100%", "--property=TasksMax=96"]
             with log.open("w", encoding="utf8") as output:
                 launcher = subprocess.Popen(["systemd-run", "--user", "--scope", "--quiet", f"--unit={name}",
-                    "--property=MemoryMax=512M", "--property=MemorySwapMax=0", "--property=CPUQuota=100%",
-                    "--property=TasksMax=96", sys.executable, "-B", "-m", "tests.e2e_parallel_worker",
-                    "--isolated-worker", str(lane)], cwd=Path(__file__).resolve().parents[3],
+                    *limits, sys.executable, "-B", "-m", "tests.e2e_parallel_worker",
+                    "--bounded-worker" if bounded else "--isolated-worker", str(lane)],
+                    cwd=Path(__file__).resolve().parents[3],
                     env={**data.services.environment, "PGAPPNAME": f"separated-{lane}", "QA_LAB_FILES": str(folder),
+                         "TMPDIR": str(temp),
                          "QA_LAB_PARTNERS": ",".join(map(str, partners)), "QA_LAB_HOLDS": ",".join(map(str, holds))},
                     stdout=output, stderr=subprocess.STDOUT)
             services.append((name, launcher, log))
@@ -68,9 +74,12 @@ def start_workers(data, folder, lanes, *, partners=(), holds=()):
             proc.wait(timeout=12)
 
 
-def configure(data, capacity):
+def configure(data, capacity, *, bounded=False):
     with data.uow() as tx:
-        configure_isolated_capacity(tx, enabled=capacity == 2)
+        if bounded:
+            configure_isolated_capacity(tx, enabled=capacity == 2, profile=PROCESS_PROFILE)
+        else:
+            configure_isolated_capacity(tx, enabled=capacity == 2)
 
 
 def sampling(paths, data):
@@ -188,17 +197,18 @@ def operator_logins(data, api):
 
 
 @ISOLATED
-def test_isolated_overlap_cancel_reconnect_and_crash(worker_db, tmp_path):
+@pytest.mark.parametrize("bounded", [False, True], ids=["cgroup", "bounded"])
+def test_isolated_overlap_cancel_reconnect_and_crash(worker_db, tmp_path, bounded):
     data = worker_db
     activate(data)
-    configure(data, 2)
-    orders = orders_for(data, 20)
+    configure(data, 2, bounded=bounded)
+    orders = orders_for(data, 100 if bounded else 20)
     _, api = data.services.api("isolated-users")
     a, b = operator_logins(data, api)
     first = accept(a, data, "A", order=orders[0], key="isolated-first")
     assert first.status_code == 201
     first_id = first.json()["comparison_id"]
-    with start_workers(data, tmp_path, (1, 2), partners=orders[:2], holds=orders[:2]) as (paths, _):
+    with start_workers(data, tmp_path, (1, 2), partners=orders[:2], holds=orders[:2], bounded=bounded) as (paths, _):
         wait_running(a, data, "A", first_id)
         second = accept(b, data, "O", order=orders[1], key="isolated-second")
         assert second.status_code == 201
@@ -214,7 +224,7 @@ def test_isolated_overlap_cancel_reconnect_and_crash(worker_db, tmp_path):
         assert cancellation(b, data, "O", summary(a, data, "A", ids[0])).status_code == 404
         assert accept(b, data, "O", order=orders[0], key="isolated-same-order").status_code == 409
         with pytest.raises(RunError, match="cierre"):
-            configure(data, 1)
+            configure(data, 1, bounded=bounded)
         cursor = progress(b, data, "O", ids[1])["next_sequence"]
         assert cancellation(a, data, "A", summary(a, data, "A", ids[0])).status_code == 202
         wait_for(lambda: queue_state(a, data, "A", ids[0]), lambda state: state == "TERMINAL")
@@ -233,13 +243,13 @@ def test_isolated_overlap_cancel_reconnect_and_crash(worker_db, tmp_path):
     # A second test-owned worker process is killed during FF. Its namespace
     # cannot prove a durable join and the surviving slot still has capacity.
     crash = accept(a, data, "A", order=orders[2], key="isolated-crash").json()["comparison_id"]
-    with start_workers(data, tmp_path, (1,), holds=orders[2:]):
+    with start_workers(data, tmp_path, (1,), holds=orders[2:], bounded=bounded):
         wait_for(lambda: motor(tmp_path, orders[2]), bool, seconds=60)
         attempt = operational_attempt(data, crash, 1)
         pid = attempt.owner_identity["pid"]
         assert process_identity(pid) == attempt.owner_identity
         os.kill(pid, signal.SIGKILL)
-    with start_workers(data, tmp_path, (1, 2)):
+    with start_workers(data, tmp_path, (1, 2), bounded=bounded):
         wait_for(lambda: queue_state(a, data, "A", crash), lambda state: state == "RECOVERY_BLOCKED", seconds=25)
         with data.uow() as tx:
             with pytest.raises(RunError, match="cierre"):
@@ -255,15 +265,16 @@ def test_isolated_overlap_cancel_reconnect_and_crash(worker_db, tmp_path):
 
 
 @ISOLATED
-def test_isolated_workers_do_not_double_consume_shared_stock(worker_db, tmp_path):
+@pytest.mark.parametrize("bounded", [False, True], ids=["cgroup", "bounded"])
+def test_isolated_workers_do_not_double_consume_shared_stock(worker_db, tmp_path, bounded):
     data = worker_db
     activate(data)
-    configure(data, 2)
+    configure(data, 2, bounded=bounded)
     _, api = data.services.api("isolated-shared-stock")
     a, b = operator_logins(data, api)
     orders = [data.orders[actor] for actor in ("A", "O")]
     identifiers = start_pair(a, b, data, orders)
-    with start_workers(data, tmp_path, (1, 2)):
+    with start_workers(data, tmp_path, (1, 2), bounded=bounded):
         wait_for(lambda: terminals(data, identifiers), bool)
         stock_unchanged(data, 1)
         selections = []

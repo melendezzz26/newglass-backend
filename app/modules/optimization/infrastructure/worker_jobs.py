@@ -12,10 +12,10 @@ from app.models import OptimizationWorkerSlot as Slot
 from ..application.admission import OptimizerBusy
 from ..application.errors import RunError
 from ..application.supervision_contracts import identity
-from .isolated_worker import ISOLATED_PROFILE
 from .process_lifecycle import process_identity, process_scope
 from .progress import ProgressJournal
 from .stock_protection import protect_stock, release_stock
+from .worker_profiles import FIXED_LANE_PROFILES, ISOLATED_PROFILE
 
 HEARTBEAT_LIMIT = timedelta(seconds=10)
 
@@ -168,7 +168,7 @@ class WorkerJobs:
     def next_waiting(self, lab=None, *, lane=None):
         slots = self.slots(lock=True)
         profile = slots[-1].lab
-        if (len(slots) == 2 and (profile != lab or (profile == ISOLATED_PROFILE) != (lane in (1, 2)))
+        if (len(slots) == 2 and (profile != lab or (profile in FIXED_LANE_PROFILES) != (lane in (1, 2)))
                 or len(slots) == 1 and lane not in (None, 1)):
             raise RunError("LAB_SCOPE_MISMATCH", "El worker no pertenece al perfil paralelo acreditado.")
         active = dict(self.session.execute(select(Job.slot, Job.kind).where(Job.slot.is_not(None))).all())
@@ -297,7 +297,7 @@ def configure_lab_capacity(tx, profile):
         raise RunError("RESOURCE_UNAVAILABLE", "Activa primero el perfil de worker separado.")
     slots = tx.worker_jobs.slots()
     second = slots[-1] if len(slots) == 2 else None
-    if profile == ISOLATED_PROFILE or (second is not None and second.lab == ISOLATED_PROFILE):
+    if profile in FIXED_LANE_PROFILES or (second is not None and second.lab in FIXED_LANE_PROFILES):
         raise RunError("RESOURCE_UNAVAILABLE", "Usa el control de capacidad para workers aislados.")
     if tx.worker_jobs.occupied() or tx.worker_jobs.untracked_open():
         raise RunError("RECOVERY_BLOCKED", "Acredita el cierre de todos los cálculos antes de cambiar la capacidad.")
@@ -310,7 +310,7 @@ def configure_lab_capacity(tx, profile):
         second.lab = profile
 
 
-def configure_isolated_capacity(tx, *, enabled):
+def configure_isolated_capacity(tx, *, enabled, profile=ISOLATED_PROFILE):
     """Apply an opt-in V2-only cutover with no work that can still run."""
     tx.comparisons_v2.lock_queue()
     policy = tx.session.scalar(select(Policy).where(Policy.id == 1).with_for_update())
@@ -318,12 +318,12 @@ def configure_isolated_capacity(tx, *, enabled):
         raise RunError("RESOURCE_UNAVAILABLE", "Se requiere la política activa exclusiva de V2.")
     slots = tx.worker_jobs.slots()
     second = slots[-1] if len(slots) == 2 else None
-    if second is not None and second.lab != ISOLATED_PROFILE:
-        raise RunError("RESOURCE_UNAVAILABLE", "Desactiva antes la capacidad del laboratorio de slice compartida.")
+    if profile not in FIXED_LANE_PROFILES or second is not None and second.lab != profile:
+        raise RunError("RESOURCE_UNAVAILABLE", "Desactiva antes la capacidad del perfil anterior.")
     if tx.worker_jobs.occupied() or tx.worker_jobs.untracked_open() or tx.worker_jobs.waiting_count():
         raise RunError("RECOVERY_BLOCKED", "Acredita el cierre y drena todos los trabajos antes de cambiar la capacidad.")
     if enabled and second is None:
-        tx.session.add(Slot(id=2, lab=ISOLATED_PROFILE))
+        tx.session.add(Slot(id=2, lab=profile))
     elif not enabled and second is not None:
         tx.session.delete(second)
 
@@ -336,7 +336,7 @@ def enable_pilot(tx, *, mixed=False):
         raise RunError("RESOURCE_UNAVAILABLE", "La migración de política del worker aún no está aplicada.")
     if policy.mixed or (policy.pilot and not mixed):
         return 0
-    if mixed and tx.worker_jobs.slots()[-1].lab == ISOLATED_PROFILE:
+    if mixed and tx.worker_jobs.slots()[-1].lab in FIXED_LANE_PROFILES:
         raise RunError("RESOURCE_UNAVAILABLE", "El perfil de workers aislados solo admite V2.")
     if mixed and tx.worker_jobs.occupied():
         raise RunError("RECOVERY_BLOCKED", "Acredita el cierre de la plaza activa antes de cambiar el piloto.")

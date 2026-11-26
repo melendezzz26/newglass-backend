@@ -9,9 +9,9 @@ from ..application.errors import RunError
 from .parallel_lab import ParallelLab, counters, pressure
 from .process_lifecycle import process_scope
 from .resource_runtime import configured_policy
+from .worker_profiles import ISOLATED_PROFILE
 
 
-ISOLATED_PROFILE = {"mode": "isolated-worker-v1"}
 CGROUP_ROOT = Path("/sys/fs/cgroup")
 ISOLATED_ERROR = "El worker no acredita un cgroup Linux aislado con límites de recursos."
 
