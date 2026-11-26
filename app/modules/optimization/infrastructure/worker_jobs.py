@@ -12,6 +12,7 @@ from app.models import OptimizationWorkerSlot as Slot
 from ..application.admission import OptimizerBusy
 from ..application.errors import RunError
 from ..application.supervision_contracts import identity
+from .isolated_worker import ISOLATED_PROFILE
 from .process_lifecycle import process_identity, process_scope
 from .progress import ProgressJournal
 from .stock_protection import protect_stock, release_stock
@@ -164,19 +165,22 @@ class WorkerJobs:
             raise RunError("RESOURCE_UNAVAILABLE", "No se pudo acreditar la capacidad global del worker.")
         return slots
 
-    def next_waiting(self, lab=None):
+    def next_waiting(self, lab=None, *, lane=None):
         slots = self.slots(lock=True)
-        if len(slots) == 2 and slots[1].lab != lab:
-            raise RunError("LAB_SCOPE_MISMATCH", "El worker no pertenece al entorno paralelo acreditado.")
+        profile = slots[-1].lab
+        if (len(slots) == 2 and (profile != lab or (profile == ISOLATED_PROFILE) != (lane in (1, 2)))
+                or len(slots) == 1 and lane not in (None, 1)):
+            raise RunError("LAB_SCOPE_MISMATCH", "El worker no pertenece al perfil paralelo acreditado.")
         active = dict(self.session.execute(select(Job.slot, Job.kind).where(Job.slot.is_not(None))).all())
-        if len(active) == len(slots) or any(kind != "V2" for kind in active.values()):
+        free = [slot.id for slot in slots if slot.id not in active and (lane is None or lane == slot.id)]
+        if not free or any(kind != "V2" for kind in active.values()):
             return None
         waiting = self.session.scalar(select(Job).where(Job.state == "WAITING")
             .order_by(Job.comparison_id).limit(1).with_for_update(skip_locked=True))
         # Historic open work is ambiguous until reviewed. Never replace its owner.
-        if waiting is None or (waiting.kind != "V2" and active) or self.untracked_open():
+        if waiting is None or (waiting.kind != "V2" and (active or lane is not None)) or self.untracked_open():
             return None
-        return waiting, next(slot.id for slot in slots if slot.id not in active)
+        return waiting, free[0]
 
     def _record_attempt(self, identifier, claim, timestamp):
         identity = process_identity(os.getpid())
@@ -293,6 +297,8 @@ def configure_lab_capacity(tx, profile):
         raise RunError("RESOURCE_UNAVAILABLE", "Activa primero el perfil de worker separado.")
     slots = tx.worker_jobs.slots()
     second = slots[-1] if len(slots) == 2 else None
+    if profile == ISOLATED_PROFILE or (second is not None and second.lab == ISOLATED_PROFILE):
+        raise RunError("RESOURCE_UNAVAILABLE", "Usa el control de capacidad para workers aislados.")
     if tx.worker_jobs.occupied() or tx.worker_jobs.untracked_open():
         raise RunError("RECOVERY_BLOCKED", "Acredita el cierre de todos los cálculos antes de cambiar la capacidad.")
     if profile is None:
@@ -304,6 +310,24 @@ def configure_lab_capacity(tx, profile):
         second.lab = profile
 
 
+def configure_isolated_capacity(tx, *, enabled):
+    """Apply an opt-in V2-only cutover with no work that can still run."""
+    tx.comparisons_v2.lock_queue()
+    policy = tx.session.scalar(select(Policy).where(Policy.id == 1).with_for_update())
+    if policy is None or not policy.pilot or policy.mixed:
+        raise RunError("RESOURCE_UNAVAILABLE", "Se requiere la política activa exclusiva de V2.")
+    slots = tx.worker_jobs.slots()
+    second = slots[-1] if len(slots) == 2 else None
+    if second is not None and second.lab != ISOLATED_PROFILE:
+        raise RunError("RESOURCE_UNAVAILABLE", "Desactiva antes la capacidad del laboratorio de slice compartida.")
+    if tx.worker_jobs.occupied() or tx.worker_jobs.untracked_open() or tx.worker_jobs.waiting_count():
+        raise RunError("RECOVERY_BLOCKED", "Acredita el cierre y drena todos los trabajos antes de cambiar la capacidad.")
+    if enabled and second is None:
+        tx.session.add(Slot(id=2, lab=ISOLATED_PROFILE))
+    elif not enabled and second is not None:
+        tx.session.delete(second)
+
+
 def enable_pilot(tx, *, mixed=False):
     """One-way cutover; run after stopping binaries that predate the policy gate."""
     tx.comparisons_v2.lock_queue()
@@ -312,6 +336,8 @@ def enable_pilot(tx, *, mixed=False):
         raise RunError("RESOURCE_UNAVAILABLE", "La migración de política del worker aún no está aplicada.")
     if policy.mixed or (policy.pilot and not mixed):
         return 0
+    if mixed and tx.worker_jobs.slots()[-1].lab == ISOLATED_PROFILE:
+        raise RunError("RESOURCE_UNAVAILABLE", "El perfil de workers aislados solo admite V2.")
     if mixed and tx.worker_jobs.occupied():
         raise RunError("RECOVERY_BLOCKED", "Acredita el cierre de la plaza activa antes de cambiar el piloto.")
     adopted = 0
