@@ -91,8 +91,8 @@ def main():
 
             connection.execute(sa.text("""
                 INSERT INTO clientes(id_cliente,nombre_razon_social,tipo_documento,numero_documento,estado,fecha_registro)
-                VALUES (41,'Vidrios Norte','TEST','DEMO-003',true,:now),
-                       (42,'Cliente inactivo','TEST','DEMO-004',false,:now)
+                VALUES (41,'Vidrios Norte','DNI','71234567',true,:now),
+                       (42,'Cliente inactivo','DNI','71234568',false,:now)
             """), {"now": datetime.now(timezone.utc)})
             connection.execute(sa.text("SELECT setval(pg_get_serial_sequence('clientes', 'id_cliente'), 42)"))
 

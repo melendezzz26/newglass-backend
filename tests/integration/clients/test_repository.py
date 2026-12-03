@@ -15,7 +15,7 @@ from app.modules.clients.domain.client import NewClient
 from app.modules.clients.domain.errors import DuplicateClientDocumentError
 from app.modules.clients.infrastructure.sqlalchemy_client_repository import SqlAlchemyClientRepository
 
-NEW = NewClient("Vidrios Norte", "TEST", "0001", None, datetime(2026, 10, 9, tzinfo=timezone.utc))
+NEW = NewClient("Vidrios Norte", "DNI", "00000001", None, datetime(2026, 10, 9, tzinfo=timezone.utc))
 
 
 def test_roundtrip_commits_and_returns_detached_data(session_factory):
@@ -27,7 +27,7 @@ def test_roundtrip_commits_and_returns_detached_data(session_factory):
     with session_factory() as session:
         assert SqlAlchemyClientRepository(session).list_clients() == [saved]
         row = session.get(Cliente, saved.client_id)
-        assert (row.tipo_documento, row.numero_documento, row.telefono) == ("TEST", "0001", None)
+        assert (row.tipo_documento, row.numero_documento, row.telefono) == ("DNI", "00000001", None)
 
 
 def test_database_duplicate_rolls_back_and_session_can_be_reused(session_factory):
@@ -39,7 +39,7 @@ def test_database_duplicate_rolls_back_and_session_can_be_reused(session_factory
         assert caught.value.__cause__.orig.sqlstate == "23505"
         assert caught.value.__cause__.orig.diag.constraint_name == "uq_clientes_tipo_numero_documento"
         assert repository.list_clients() == [original]
-        second = repository.add(replace(NEW, document_number="0002"))
+        second = repository.add(replace(NEW, document_number="00000002"))
         assert second.client_id != original.client_id
 
 
@@ -58,8 +58,9 @@ def test_different_type_and_nullable_documents_follow_existing_constraint(sessio
     with session_factory() as session:
         repository = SqlAlchemyClientRepository(session)
         repository.add(NEW)
-        repository.add(replace(NEW, document_type="OTHER"))
-        for document_type, document_number in [(None, None), ("TEST", None), (None, "0001")]:
+        repository.add(replace(NEW, document_type="RUC", document_number="20123456789"))
+        # Legacy nullable rows remain possible at the persistence layer; the API rejects them.
+        for document_type, document_number in [(None, None), ("DNI", None), (None, "00000001")]:
             for _ in range(2):
                 repository.add(replace(NEW, document_type=document_type, document_number=document_number))
         assert len(repository.list_clients()) == 8
@@ -67,18 +68,18 @@ def test_different_type_and_nullable_documents_follow_existing_constraint(sessio
 
 @pytest.mark.parametrize("filters, expected", [
     ({}, ["Vidrios Norte", "Taller Sur", "NORTE pequeño"]),
-    ({"document": "0001"}, ["Vidrios Norte"]),
+    ({"document": "00000001"}, ["Vidrios Norte"]),
     ({"document": "001"}, []),
     ({"query": "nOrTe"}, ["Vidrios Norte", "NORTE pequeño"]),
     ({"query": "ausente"}, []),
-    ({"document": "0001", "query": "sur"}, []),
-    ({"document": "0001", "query": "norte"}, ["Vidrios Norte"]),
+    ({"document": "00000001", "query": "sur"}, []),
+    ({"document": "00000001", "query": "norte"}, ["Vidrios Norte"]),
 ])
 def test_search_and_stable_listing(session_factory, filters, expected):
     with session_factory() as session:
         repository = SqlAlchemyClientRepository(session)
         for i, name in enumerate(["Vidrios Norte", "Taller Sur", "NORTE pequeño"], start=1):
-            repository.add(replace(NEW, name=name, document_number=f"{i:04d}"))
+            repository.add(replace(NEW, name=name, document_number=f"{i:08d}"))
         assert [client.name for client in repository.list_clients(**filters)] == expected
 
 
@@ -87,7 +88,7 @@ def test_name_search_treats_wildcards_and_sql_as_literal_text(session_factory, q
     with session_factory() as session:
         repository = SqlAlchemyClientRepository(session)
         repository.add(NEW)
-        special = repository.add(replace(NEW, name=f"Taller {query} Especial", document_number="2"))
+        special = repository.add(replace(NEW, name=f"Taller {query} Especial", document_number="00000002"))
         assert repository.list_clients(query=query) == [special]
 
 
@@ -118,7 +119,7 @@ def test_concurrent_creations_cannot_duplicate_document(session_factory):
         with session_factory() as session:
             barrier.wait(timeout=15)
             try:
-                create_client(CreateClientData("Concurrente", "TEST", "race"),
+                create_client(CreateClientData("Concurrente", "DNI", "71234567"),
                               repository=SqlAlchemyClientRepository(session))
                 return "created"
             except DuplicateClientDocumentError:
@@ -128,7 +129,7 @@ def test_concurrent_creations_cannot_duplicate_document(session_factory):
         results = list(executor.map(lambda _: create(), range(2)))
     assert sorted(results) == ["created", "duplicate"]
     with session_factory() as session:
-        assert len(SqlAlchemyClientRepository(session).list_clients(document="race")) == 1
+        assert len(SqlAlchemyClientRepository(session).list_clients(document="71234567")) == 1
 
 
 def test_create_does_not_read_after_commit_and_list_uses_one_select(session_factory):

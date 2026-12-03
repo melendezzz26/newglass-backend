@@ -6,6 +6,8 @@ from openpyxl import Workbook
 
 from app.modules.orders.application.bulk_import import ImportFileError, PreviewImportUseCase
 from app.modules.orders.infrastructure.spreadsheet_reader import file_name, read_rows
+from app.modules.orders.application.use_cases import validate_order_quantities
+from app.modules.orders.domain.exceptions import InvalidOrderException
 
 POLYGON = "{{120,60},{160,120},{120,60},{160,120}}"
 
@@ -17,6 +19,28 @@ def xlsx(*rows):
     buffer = BytesIO()
     workbook.save(buffer)
     return buffer.getvalue()
+
+
+@pytest.mark.parametrize('extension', ['csv', 'xlsx'])
+@pytest.mark.parametrize('quantities,manual,valid', [
+    ([250, 250], 0, True), ([250, 251], 0, False), ([501], 0, False),
+    ([251], 250, False), ([250], 250, True),
+])
+def test_real_import_rows_reach_order_quantity_validation(extension, quantities, manual, valid):
+    rows = [('R', quantity, 800, 600) for quantity in quantities]
+    content = ('\n'.join(','.join(map(str, row)) for row in rows).encode('utf-8')
+               if extension == 'csv' else xlsx(*rows))
+    filename = f'piezas.{extension}'
+    result = PreviewImportUseCase().execute(filename, read_rows(filename, content))
+    assert all(row['estado'] == 'VALIDO' for row in result['filas'])
+    pieces = [{'cantidad': row['cantidad']} for row in result['filas']]
+    if manual:
+        pieces.append({'cantidad': manual})
+    if valid:
+        validate_order_quantities(pieces)
+    else:
+        with pytest.raises(InvalidOrderException):
+            validate_order_quantities(pieces)
 
 
 def test_csv_lines_keep_their_numbers_with_or_without_bom():
