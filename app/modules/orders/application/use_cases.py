@@ -3,6 +3,7 @@ from decimal import Decimal
 from app.modules.clients.application.ports import ClientLookup
 from .ports import OrderMutationResult, OrderRepositoryPort
 from ..domain.geometry import GeometryValidator
+from ..domain.limits import MAX_ORDER_UNITS
 from ..domain.exceptions import (
     InvalidGeometryException,
     InvalidOrderException,
@@ -10,6 +11,16 @@ from ..domain.exceptions import (
     OrderStateConflictException,
 )
 from datetime import date
+
+def validate_order_quantities(pieces):
+    total = 0
+    for piece in pieces:
+        quantity = piece.get("cantidad")
+        if type(quantity) is not int or not 1 <= quantity <= MAX_ORDER_UNITS:
+            raise InvalidOrderException(f"La cantidad de cada pieza debe ser un entero entre 1 y {MAX_ORDER_UNITS}.")
+        total += quantity
+        if total > MAX_ORDER_UNITS:
+            raise InvalidOrderException(f"El pedido no puede superar {MAX_ORDER_UNITS} unidades en total.")
 
 class CreateOrderUseCase:
     def __init__(self, repository: OrderRepositoryPort, clients: ClientLookup):
@@ -23,6 +34,7 @@ class CreateOrderUseCase:
             raise InvalidOrderException("El cliente seleccionado no existe. Busca o registra otro cliente.")
         if not piezas_raw:
             raise InvalidOrderException("El pedido debe contener al menos una pieza.")
+        validate_order_quantities(piezas_raw)
         piezas_validadas = []
         parejas_validadas = set()
 
@@ -152,6 +164,7 @@ class UpdateOrderUseCase:
         self.repository = repository
 
     def execute(self, id_pedido: int, piezas_raw: List[Dict[str, Any]]) -> None:
+        validate_order_quantities(piezas_raw)
         if type(id_pedido) is not int or not 0 < id_pedido <= 2147483647:
             raise InvalidOrderException("El identificador del pedido debe ser un entero positivo válido.")
 

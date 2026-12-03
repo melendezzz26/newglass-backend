@@ -12,12 +12,35 @@ from app.shared.security.tokens import ALGORITHM, SECRET_KEY
 
 PAYLOAD = {
     "nombre_razon_social": "  Vidrios Norte  ",
-    "tipo_documento": "TEST",
+    "tipo_documento": "DNI",
     "numero_documento": "00001234",
-    "telefono": "+51 900 000 001",
+    "telefono": "900000001",
 }
 FIELDS = {"id_cliente", "nombre_razon_social", "tipo_documento", "numero_documento",
           "telefono", "estado", "fecha_registro"}
+
+
+@pytest.mark.parametrize("document_type,number,phone,expected", [
+    (None, None, None, 422), ("DNI", "71234567", "987654321", 201),
+    ("RUC", "20123456789", None, 201), ("TEST", "71234567", None, 422),
+    (None, "71234567", None, 422), ("DNI", None, None, 422),
+    ("DNI", "7123456", None, 422), ("DNI", "712345678", None, 422),
+    ("DNI", "71A34567", None, 422), ("RUC", "2012345678", None, 422),
+    ("RUC", "201234567890", None, 422), ("RUC", "2012345678A", None, 422),
+    ("DNI", "71234567", "98765432", 422), ("DNI", "71234567", "9876543210", 422),
+    ("DNI", "71234567", "98765ABCD", 422),
+])
+def test_client_document_and_phone_contract(client, authenticated, document_type, number, phone, expected):
+    response = client.post('/api/clients', headers=authenticated[1], json={
+        'nombre_razon_social': 'Cliente', 'tipo_documento': document_type,
+        'numero_documento': number, 'telefono': phone,
+    })
+    assert response.status_code == expected
+
+
+@pytest.mark.parametrize('document', ['abcdefgh', '1234567', '123456789', '123-4567'])
+def test_invalid_document_search_rejected(client, authenticated, document):
+    assert client.get('/api/clients', params={'document': document}, headers=authenticated[1]).status_code == 422
 
 
 @pytest.fixture
@@ -38,7 +61,7 @@ def test_post_persists_only_client_data_and_generates_utc_time(client, authentic
     assert set(body) == FIELDS
     assert body["id_cliente"] > 0 and body["estado"] is True
     assert body["nombre_razon_social"] == "Vidrios Norte"
-    assert body["tipo_documento"] == "TEST" and body["numero_documento"] == "00001234"
+    assert body["tipo_documento"] == "DNI" and body["numero_documento"] == "00001234"
     assert body["telefono"] == PAYLOAD["telefono"]
     timestamp = datetime.fromisoformat(body["fecha_registro"].replace("Z", "+00:00"))
     assert timestamp.utcoffset() == timedelta(0)
@@ -52,15 +75,10 @@ def test_post_persists_only_client_data_and_generates_utc_time(client, authentic
     assert result.status_code == 200 and result.json() == [body]
 
 
-def test_minimal_client_without_document_can_be_created_multiple_times(client, authenticated):
+def test_client_without_document_is_rejected(client, authenticated):
     _, headers = authenticated
-    for _ in range(2):
-        response = client.post("/api/clients", json={"nombre_razon_social": "Cliente sin documento"}, headers=headers)
-        assert response.status_code == 201
-        body = response.json()
-        assert body["tipo_documento"] is None and body["numero_documento"] is None
-        assert body["telefono"] is None
-    assert len(client.get("/api/clients", headers=headers).json()) == 2
+    response = client.post("/api/clients", json={"nombre_razon_social": "Cliente sin documento"}, headers=headers)
+    assert response.status_code == 422
 
 
 def test_duplicate_is_409_without_sql_and_preserves_original(client, authenticated):
@@ -78,11 +96,11 @@ def test_duplicate_is_409_without_sql_and_preserves_original(client, authenticat
     ({"query": "nOrTe"}, ["Vidrios Norte", "NORTE Empresa"]),
     ({"document": "00001234", "query": "sur"}, []),
     ({"query": "ausente"}, []),
-    ({"document": "1234"}, []),
+
 ])
 def test_list_and_search(client, authenticated, params, names):
     _, headers = authenticated
-    for number, name in [("00001234", "Vidrios Norte"), ("2", "Taller Sur"), ("3", "NORTE Empresa")]:
+    for number, name in [("00001234", "Vidrios Norte"), ("00000002", "Taller Sur"), ("00000003", "NORTE Empresa")]:
         response = client.post("/api/clients", json=PAYLOAD | {
             "nombre_razon_social": name, "numero_documento": number,
         }, headers=headers)

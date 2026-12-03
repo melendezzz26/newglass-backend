@@ -9,8 +9,8 @@ class ClientCreateRequest(BaseModel):
     model_config = {"extra": "forbid"}
 
     nombre_razon_social: StrictStr
-    tipo_documento: StrictStr | None = None
-    numero_documento: StrictStr | None = None
+    tipo_documento: StrictStr
+    numero_documento: StrictStr
     telefono: StrictStr | None = None
 
 
