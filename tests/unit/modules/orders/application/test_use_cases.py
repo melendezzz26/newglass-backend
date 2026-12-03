@@ -59,7 +59,7 @@ def test_create_order_invalid_catalog(use_case, mock_repo):
 
 
 def test_create_order_zero_cantidad(use_case, mock_repo):
-    with pytest.raises(InvalidOrderException, match="cantidad debe ser mayor a 0"):
+    with pytest.raises(InvalidOrderException, match="La cantidad de cada pieza debe ser un entero entre 1 y 500"):
         use_case.execute(1, [RECTANGLE, RECTANGLE | {"cantidad": 0}], id_cliente=41)
     mock_repo.create_order.assert_not_called()
 
