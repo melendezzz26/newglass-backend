@@ -363,11 +363,13 @@ event.listen(OptimizationWorkerPolicy.__table__, "after_create",
 
 class OptimizationWorkerSlot(Base):
     __tablename__ = "optimization_worker_slots"
-    __table_args__ = (CheckConstraint("(id = 1 AND lab IS NULL) OR (id = 2 AND lab IS NOT NULL AND jsonb_typeof(lab) = 'object')",
+    __table_args__ = (CheckConstraint("(id = 1 AND lab IS NULL) OR (id BETWEEN 2 AND 32 AND lab IS NOT NULL AND jsonb_typeof(lab) = 'object')",
                                       name="ck_optimization_worker_slot_config"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
     lab: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    draining: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    ready_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 event.listen(OptimizationWorkerSlot.__table__, "after_create", DDL("INSERT INTO %(fullname)s (id) VALUES (1)"))
@@ -378,7 +380,7 @@ class OptimizationWorkerJob(Base):
     __table_args__ = (
         CheckConstraint("state IN ('WAITING', 'RUNNING', 'RECOVERY_BLOCKED', 'TERMINAL')",
                         name="ck_optimization_worker_job_state"),
-        CheckConstraint("((state IN ('RUNNING', 'RECOVERY_BLOCKED')) AND slot IS NOT NULL AND slot IN (1, 2) "
+        CheckConstraint("((state IN ('RUNNING', 'RECOVERY_BLOCKED')) AND slot IS NOT NULL AND slot BETWEEN 1 AND 32 "
                         "AND (slot = 1 OR kind = 'V2') "
                         "AND owner_token IS NOT NULL AND heartbeat_at IS NOT NULL) OR "
                         "(state IN ('WAITING', 'TERMINAL') AND slot IS NULL)", name="ck_optimization_worker_job_slot"),
@@ -390,7 +392,7 @@ class OptimizationWorkerJob(Base):
                         name="ck_optimization_worker_job_kind"),
         UniqueConstraint("slot", name="uq_optimization_worker_global_slot"),
         ExcludeConstraint((text("(CASE WHEN slot IS NULL THEN NULL ELSE int4range(slot, "
-                           "CASE WHEN kind = 'V2' THEN slot + 1 ELSE 3 END) END)"), "&&"),
+                           "CASE WHEN kind = 'V2' THEN slot + 1 ELSE NULL END) END)"), "&&"),
                           name="ex_optimization_worker_exclusive_legacy", using="gist"),
         Index("ix_optimization_worker_waiting", "comparison_id", postgresql_where=text("state = 'WAITING'")),
     )

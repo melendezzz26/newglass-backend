@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import time
+import sys
 
 
 def measured_engine(*args):
@@ -44,6 +45,15 @@ def measured_engine(*args):
 
 def run():
     from functools import partial
+
+    if "--bounded-worker" in sys.argv:
+        from app.modules.optimization.infrastructure.process_worker import prepare_process_worker
+
+        lane = int(sys.argv[sys.argv.index("--bounded-worker") + 1])
+        for name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+            os.environ[name] = "1"
+        os.environ["NEWGLASS_DYNO_MEMORY_MIB"] = "1024"
+        prepare_process_worker(lane)
     from app.modules.optimization import worker_v2
     from app.modules.optimization.infrastructure.sequential_runner import SequentialProcessRunner
 
