@@ -1,15 +1,9 @@
-"""Arnés de Pruebas de Seguridad Operacional del Corte (TA-QA-009).
-
-Ejecución con conexiones 100% REALES:
-- Autenticación contra FastAPI y Supabase PostgreSQL real.
-- Consulta real de planchas activas y clientes en producción/staging.
-- Inyección de patrones de corte inválidos para verificar rechazo al 100%.
-"""
+"""Ejecuta TA-QA-009 con piezas y PostgreSQL desechables."""
 from decimal import Decimal
 import json
-import os
 import sys
 from pathlib import Path
+from secrets import token_urlsafe
 from fastapi.testclient import TestClient
 
 # Asegurar que backend/ está en sys.path
@@ -17,7 +11,7 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-import main
+from scripts.isolated_qa import OPERATOR, isolated_app
 from app.modules.optimization.domain.rasterizer import rasterize_geometry, rasterize_material
 from app.modules.optimization.domain.placement import PlacementError, PlacementIssue, SheetLayout
 from app.modules.optimization.domain.problem import (
@@ -35,56 +29,37 @@ from app.modules.optimization.application.resource_policy import HU015_RASTER_BU
 from app.modules.optimization.application.errors import RasterBudgetExceeded
 
 
-RESULTS_OUT = Path(r"C:\Users\liban\Desktop\rework-vidrio\Notion\TA-QA-009\safety_results.json")
+RESULTS_OUT = BACKEND_DIR / "test-results" / "ta-qa-009.json"
 
 
 def run_safety_suite():
     print("=========================================================================")
-    print("      TA-QA-009 — SUITE DE SEGURIDAD OPERACIONAL DEL CORTE (REALES)      ")
+    print("      TA-QA-009 — SUITE DE SEGURIDAD OPERACIONAL DEL CORTE (AISLADAS)      ")
     print("=========================================================================\n")
 
     report = {
         "suite": "TA-QA-009 Seguridad Operacional del Corte",
-        "real_database": "Supabase Cloud PostgreSQL",
+        "environment": "PostgreSQL desechable y fixtures sinteticos",
         "cases": [],
         "summary": {"total": 0, "rejected_safely": 0, "escapes": 0, "rejection_rate_pct": 0.0},
     }
 
-    with TestClient(main.app) as client:
-        # 1. Autenticación real y consulta de stock real en Supabase
-        print("[1/3] Autenticando usuario real (A74000010) y consultando stock real en Supabase...")
-        login_res = client.post("/api/auth/login", json={"username": "A74000010", "password": "Admin1234!"})
-        assert login_res.status_code == 200, f"Fallo en login real: {login_res.text}"
-        token = login_res.json()["access_token"]
-        headers = {"Authorization": f"Bearer {token}"}
-
-        planchas_res = client.get("/api/inventory/planchas", headers=headers)
-        assert planchas_res.status_code == 200
-        planchas = [p for p in planchas_res.json() if p["estado"] is True and p["cantidad"] > 0]
-        assert len(planchas) > 0, "No se encontraron planchas activas reales en Supabase."
-        real_plancha = planchas[0]
-
-        clientes_res = client.get("/api/clients", headers=headers)
-        assert clientes_res.status_code == 200
-        real_client = clientes_res.json()[0]
-
-        print(f"   ✔ Usuario autenticado: A74000010")
-        print(f"   ✔ Plancha real consultada (ID #{real_plancha['id_plancha']}): "
-              f"{real_plancha['ancho_mm']} x {real_plancha['alto_mm']} mm (Espesor {real_plancha['espesor_mm']} mm)")
-        print(f"   ✔ Cliente real consultado (ID #{real_client['id_cliente']}): {real_client['nombre_razon_social']}\n")
-
-        report["real_plancha_used"] = {
-            "id_plancha": real_plancha["id_plancha"],
-            "ancho_mm": float(real_plancha["ancho_mm"]),
-            "alto_mm": float(real_plancha["alto_mm"]),
-            "espesor_mm": float(real_plancha["espesor_mm"]),
-        }
+    password = token_urlsafe(24)
+    with isolated_app(password) as app, TestClient(app) as client:
+        login = client.post('/api/auth/login', json={'usuario': OPERATOR, 'password': password})
+        assert login.status_code == 200, 'Fallo el login de la cuenta sintetica.'
+        headers = {'Authorization': 'Bearer ' + login.json()['access_token']}
+        planchas = client.get('/api/inventory/planchas', headers=headers)
+        clientes = client.get('/api/clients', headers=headers)
+        assert planchas.status_code == clientes.status_code == 200
+        synthetic_sheet, = planchas.json()
+        synthetic_client, = clientes.json()
 
         resolution_mm = 5.0
         material_geom = {
             "type": "RECTANGULO",
-            "width_mm": float(real_plancha["ancho_mm"]),
-            "height_mm": float(real_plancha["alto_mm"]),
+            "width_mm": float(synthetic_sheet["ancho_mm"]),
+            "height_mm": float(synthetic_sheet["alto_mm"]),
         }
         material_mask = rasterize_material(material_geom, resolution_mm=resolution_mm)
         piece_geom = {"type": "RECTANGULO", "width_mm": 400.0, "height_mm": 400.0}
@@ -163,8 +138,8 @@ def run_safety_suite():
         # ------------------------------------------------------------------
         oversized_geom = {
             "type": "RECTANGULO",
-            "width_mm": float(real_plancha["ancho_mm"]) + 500.0,
-            "height_mm": float(real_plancha["alto_mm"]) + 500.0,
+            "width_mm": float(synthetic_sheet["ancho_mm"]) + 500.0,
+            "height_mm": float(synthetic_sheet["alto_mm"]) + 500.0,
         }
         oversized_mask = rasterize_geometry(oversized_geom, resolution_mm=resolution_mm)
         oob_check = layout_m.check(oversized_mask, 0, 0)
@@ -188,10 +163,10 @@ def run_safety_suite():
         # CP-SEC-05: Polígono cóncavo y autointersecante vía POST /api/orders REAL
         # ------------------------------------------------------------------
         concave_payload = {
-            "id_cliente": real_client["id_cliente"],
+            "id_cliente": synthetic_client["id_cliente"],
             "piezas": [{
-                "id_tipo_vidrio": real_plancha["id_tipo_vidrio"],
-                "espesor_mm": float(real_plancha["espesor_mm"]),
+                "id_tipo_vidrio": synthetic_sheet["id_tipo_vidrio"],
+                "espesor_mm": float(synthetic_sheet["espesor_mm"]),
                 "tipo_forma": "POLIGONO_CONVEXO",
                 "cantidad": 1,
                 "vertices_mm": [[0, 0], [200, 0], [200, 100], [100, 100], [100, 200], [0, 200]],  # Forma L cóncava
@@ -201,10 +176,10 @@ def run_safety_suite():
         assert res_concave.status_code == 422, f"Se esperaba HTTP 422 pero llegó {res_concave.status_code}"
 
         self_intersect_payload = {
-            "id_cliente": real_client["id_cliente"],
+            "id_cliente": synthetic_client["id_cliente"],
             "piezas": [{
-                "id_tipo_vidrio": real_plancha["id_tipo_vidrio"],
-                "espesor_mm": float(real_plancha["espesor_mm"]),
+                "id_tipo_vidrio": synthetic_sheet["id_tipo_vidrio"],
+                "espesor_mm": float(synthetic_sheet["espesor_mm"]),
                 "tipo_forma": "POLIGONO_CONVEXO",
                 "cantidad": 1,
                 "vertices_mm": [[0, 0], [100, 100], [100, 0], [0, 100]],  # Moño / Autointersección
@@ -225,8 +200,8 @@ def run_safety_suite():
         # ------------------------------------------------------------------
         # CP-SEC-06: Confirmación incompleta e incompatibilidad de espesores
         # ------------------------------------------------------------------
-        thick_decimal = Decimal(str(real_plancha["espesor_mm"]))
-        glass_id = int(real_plancha["id_tipo_vidrio"])
+        thick_decimal = Decimal(str(synthetic_sheet["espesor_mm"]))
+        glass_id = int(synthetic_sheet["id_tipo_vidrio"])
 
         unit = PieceUnit(
             order_id=999,
@@ -239,12 +214,12 @@ def run_safety_suite():
         )
         stock = StockCandidate(
             source=MaterialSource.SHEET,
-            material_id=real_plancha["id_plancha"],
+            material_id=synthetic_sheet["id_plancha"],
             physical_unit_index=1,
             glass_type_id=glass_id,
             thickness_mm=thick_decimal,
             geometry=material_geom,
-            area_mm2=Decimal(str(real_plancha["ancho_mm"])) * Decimal(str(real_plancha["alto_mm"])),
+            area_mm2=Decimal(str(synthetic_sheet["ancho_mm"])) * Decimal(str(synthetic_sheet["alto_mm"])),
         )
         group = MaterialGroup(
             glass_type_id=glass_id,
@@ -343,7 +318,7 @@ def run_safety_suite():
         report["cases"].append({
             "id": "CP-SEC-08",
             "riesgo": "R-09 Agotamiento de memoria / congelamiento en turno",
-            "codigo_rechazo": "RasterBudgetExceeded / HTTP 422",
+            "codigo_rechazo": "RasterBudgetExceeded",
             "detalle": err_msg_b,
             "rechazado": True,
         })

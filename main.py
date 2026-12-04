@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from app.shared.config import cors_origins
+from app.shared.observability.api_docs import install_api_docs
 from app.shared.observability.health import router as health_router
 from app.shared.security import SecurityHeadersMiddleware
 from app.shared.security.validation_errors import sanitized_validation_handler
@@ -33,7 +34,10 @@ app = FastAPI(
     title="Optimizador de Corte de Vidrio",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
 )
+install_api_docs(app)
 
 # TA-041: los errores 422 de validación nunca devuelven los datos enviados (p. ej., la contraseña).
 app.add_exception_handler(RequestValidationError, sanitized_validation_handler)

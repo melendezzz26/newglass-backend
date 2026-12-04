@@ -1,4 +1,6 @@
 # Informe Formal de Auditoría y Remediación de Seguridad
+
+> Evidencia hist?rica. Esta copia omite identificadores personales y valores sensibles.
 ## Proyecto NewGlass — Frontend y Backend
 
 **Responsable:** Luis I. (Seguridad)  

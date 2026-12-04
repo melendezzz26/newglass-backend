@@ -41,6 +41,10 @@ def stop():
 
 
 def main():
+    for key in tuple(os.environ):
+        if key.startswith("PG"):
+            os.environ.pop(key)
+    os.environ["PYTHON_DOTENV_DISABLED"] = "1"
     root = Path(tempfile.mkdtemp(prefix="newglass-orders-e2e-"))
     with temporary_postgres(root) as cluster, new_database(cluster) as engine:
         os.environ["DATABASE_URL"] = engine.url.render_as_string(hide_password=False)
@@ -110,7 +114,7 @@ def main():
             print(f"python -m alembic {command}\n{result.stdout}{result.stderr}", flush=True)
             if result.returncode:
                 raise RuntimeError("Alembic inspection failed")
-        print("Synthetic local database: " + os.environ["DATABASE_URL"], flush=True)
+        print("Synthetic local database ready", flush=True)
 
         # Dedicated test-only control is registered on the isolated loopback
         # application instance, never in the production FastAPI router.
