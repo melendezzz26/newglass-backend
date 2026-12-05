@@ -1,6 +1,6 @@
 # Informe de Evidencia — TA-QA-009: Seguridad Operacional del Corte
 
-> Evidencia hist?rica. Esta copia omite identificadores personales y valores sensibles.
+> Evidencia histórica. Esta copia omite identificadores personales y valores sensibles.
 
 ## 1. Información General y Alcance
 - **Tarea**: `TA-QA-009 — Seguridad operacional del corte`

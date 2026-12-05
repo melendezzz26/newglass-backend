@@ -31,7 +31,7 @@ def _document(response):
 
 
 def install_api_docs(app: FastAPI) -> None:
-    @app.get("/docs", include_in_schema=False)
+    @app.api_route("/docs", methods=["GET", "HEAD"], include_in_schema=False)
     def swagger(request: Request):
         root = request.scope.get("root_path", "").rstrip("/")
         return _document(get_swagger_ui_html(
@@ -43,11 +43,11 @@ def install_api_docs(app: FastAPI) -> None:
             swagger_favicon_url="data:,",
         ))
 
-    @app.get("/docs/oauth2-redirect", include_in_schema=False)
+    @app.api_route("/docs/oauth2-redirect", methods=["GET", "HEAD"], include_in_schema=False)
     def oauth_redirect():
         return _document(get_swagger_ui_oauth2_redirect_html())
 
-    @app.get("/redoc", include_in_schema=False)
+    @app.api_route("/redoc", methods=["GET", "HEAD"], include_in_schema=False)
     def redoc(request: Request):
         return _document(get_redoc_html(
             openapi_url=_openapi_url(request, app),

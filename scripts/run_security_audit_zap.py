@@ -1,7 +1,7 @@
 """Ejecuta comprobaciones HTTP defensivas en una instancia descartable.
 
 Un informe pasivo de ZAP se puede adjuntar como resumen de conteos. El script
-no toma URLs de entrada, no inicia escaneos y nunca env?a cuentas a un proxy.
+no toma URLs de entrada, no inicia escaneos y nunca envía cuentas a un proxy.
 """
 import argparse
 from collections import Counter
@@ -40,9 +40,9 @@ def run_audit():
     with isolated_app(password) as app, TestClient(app) as client:
         expect("live", client.get("/health/live"), 200)
         expect("ready", client.get("/health/ready"), 200)
-        expect("sesi?n requerida", client.get("/api/auth/me"), 401)
+        expect("sesión requerida", client.get("/api/auth/me"), 401)
         login = client.post("/api/auth/login", json={"username": OPERATOR, "password": password})
-        expect("sesi?n sint?tica de operario", login, 200)
+        expect("sesión sintética de operario", login, 200)
         if login.status_code == 200:
             auth = {"Authorization": "Bearer " + login.json()["access_token"]}
             expect("lectura de identidad propia", client.get("/api/auth/me", headers=auth), 200)
