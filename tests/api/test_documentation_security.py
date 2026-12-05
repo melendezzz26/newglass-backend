@@ -21,6 +21,8 @@ def test_documentation_assets_and_inline_nonce_are_scoped_by_response():
     for path in ("/docs", "/docs/oauth2-redirect", "/redoc"):
         response = client.get(path)
         assert response.status_code == 200
+        head = client.head(path)
+        assert head.status_code == 200 and head.content == b""
         assert response.headers["cache-control"] == "no-store"
         csp = response.headers["content-security-policy"]
         nonce = re.search(r"'nonce-([^']+)'", csp).group(1)

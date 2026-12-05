@@ -1,6 +1,6 @@
 # Revisión de la rama `seguridad-owasp-zap` (backend y frontend)
 
-> Evidencia hist?rica. Esta copia omite identificadores personales y valores sensibles.
+> Evidencia histórica. Esta copia omite identificadores personales y valores sensibles.
 
 | Campo | Valor |
 |---|---|
