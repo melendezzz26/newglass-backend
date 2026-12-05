@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.exc import OperationalError
 
-from app.shared.database import session
+from app.shared import database
 from main import app
 from tests.integration.postgres_support import temporary_postgres
 
@@ -38,7 +38,7 @@ def test_missing_postgres_ca_causes_503_and_verified_certificate_recovers(tmp_pa
                     with pytest.raises(OperationalError) as failure:
                         engine.connect()
                     assert error in str(failure.value.orig)
-                monkeypatch.setattr(session, "engine", engine)
+                monkeypatch.setattr(database, "engine", engine)
                 assert client.get("/health/live").status_code == 200
                 ready = client.get("/health/ready")
                 assert ready.status_code == status

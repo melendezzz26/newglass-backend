@@ -8,8 +8,12 @@ from collections import Counter
 import json
 from pathlib import Path
 from secrets import token_urlsafe
+import sys
 
 from fastapi.testclient import TestClient
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.isolated_qa import OPERATOR, isolated_app
 
@@ -37,7 +41,7 @@ def run_audit():
         expect("live", client.get("/health/live"), 200)
         expect("ready", client.get("/health/ready"), 200)
         expect("sesi?n requerida", client.get("/api/auth/me"), 401)
-        login = client.post("/api/auth/login", json={"usuario": OPERATOR, "password": password})
+        login = client.post("/api/auth/login", json={"username": OPERATOR, "password": password})
         expect("sesi?n sint?tica de operario", login, 200)
         if login.status_code == 200:
             auth = {"Authorization": "Bearer " + login.json()["access_token"]}
