@@ -75,6 +75,8 @@ def test_importing_models_registers_all_current_tables(database_structure):
         "optimization_progress_streams",
         "optimization_progress_events",
         "optimization_stock_protections",
+        "optimization_scaling_state",
+        "optimization_scaling_event",
         "materiales_utilizados",
         "pedidos",
         "permisos",
