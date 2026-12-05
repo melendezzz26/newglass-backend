@@ -153,7 +153,10 @@ def main():
                     if mode == "blocked" else SequentialProcessRunner)
             return {"worker_mode": mode}
 
-        uvicorn.run(app, host="127.0.0.1", port=8017, log_level="warning")
+        try:
+            uvicorn.run(app, host="127.0.0.1", port=8017, log_level="warning")
+        finally:
+            STATE.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
