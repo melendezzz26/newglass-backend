@@ -46,12 +46,14 @@ def run_safety_suite():
 
     password = token_urlsafe(24)
     with isolated_app(password) as app, TestClient(app) as client:
-        login = client.post('/api/auth/login', json={'usuario': OPERATOR, 'password': password})
-        assert login.status_code == 200, 'Fallo el login de la cuenta sintetica.'
+        login = client.post("/api/auth/login", json={"username": OPERATOR, "password": password})
+        assert login.status_code == 200, f"Login sintético fallido (HTTP {login.status_code})."
         headers = {'Authorization': 'Bearer ' + login.json()['access_token']}
         planchas = client.get('/api/inventory/planchas', headers=headers)
         clientes = client.get('/api/clients', headers=headers)
-        assert planchas.status_code == clientes.status_code == 200
+        assert planchas.status_code == clientes.status_code == 200, (
+            f"Fixtures no accesibles (inventario HTTP {planchas.status_code}, clientes HTTP {clientes.status_code})."
+        )
         synthetic_sheet, = planchas.json()
         synthetic_client, = clientes.json()
 
