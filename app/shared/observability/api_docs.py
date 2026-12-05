@@ -11,21 +11,23 @@ from fastapi.openapi.docs import (
 CDN = "https://cdn.jsdelivr.net"
 SWAGGER = f"{CDN}/npm/swagger-ui-dist@5.31.0"
 REDOC = f"{CDN}/npm/redoc@2.5.0/bundles/redoc.standalone.js"
+REDOC_ATTRIBUTION = "https://cdn.redoc.ly/redoc/logo-mini.svg"
 
 
 def _openapi_url(request: Request, app: FastAPI) -> str:
     return request.scope.get("root_path", "").rstrip("/") + app.openapi_url
 
 
-def _document(response):
+def _document(response, *, extra_image=None):
     nonce = token_urlsafe(24)
     response.body = response.body.replace(b"<script>", f'<script nonce="{nonce}">'.encode())
     response.headers["content-length"] = str(len(response.body))
     response.headers["cache-control"] = "no-store"
+    images = "'self' data: " + extra_image if extra_image else "'self' data:"
     response.headers["content-security-policy"] = (
         "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; "
         f"script-src 'nonce-{nonce}' {CDN}; style-src 'self' 'unsafe-inline' {CDN}; "
-        "connect-src 'self'; img-src 'self' data:; font-src 'self' data:; worker-src blob:;"
+        f"connect-src 'self'; img-src {images}; font-src 'self' data:; worker-src blob:;"
     )
     return response
 
@@ -55,4 +57,4 @@ def install_api_docs(app: FastAPI) -> None:
             redoc_js_url=REDOC,
             redoc_favicon_url="data:,",
             with_google_fonts=False,
-        ))
+        ), extra_image=REDOC_ATTRIBUTION)

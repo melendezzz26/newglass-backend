@@ -25,6 +25,7 @@ def test_documentation_assets_and_inline_nonce_are_scoped_by_response():
         assert head.status_code == 200 and head.content == b""
         assert response.headers["cache-control"] == "no-store"
         csp = response.headers["content-security-policy"]
+        assert ("https://cdn.redoc.ly/redoc/logo-mini.svg" in csp) == (path == "/redoc")
         nonce = re.search(r"'nonce-([^']+)'", csp).group(1)
         assert nonce not in nonces
         nonces.add(nonce)
