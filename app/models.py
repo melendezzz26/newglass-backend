@@ -361,6 +361,24 @@ event.listen(OptimizationWorkerPolicy.__table__, "after_create",
              DDL("INSERT INTO %(fullname)s (id, pilot) VALUES (1, false)"))
 
 
+class OptimizationScalingState(Base):
+    __tablename__ = "optimization_scaling_state"
+    __table_args__ = (CheckConstraint("id = 1", name="ck_optimization_scaling_state_singleton"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    document: Mapped[dict] = mapped_column(JSONB, nullable=False)
+
+
+class OptimizationScalingEvent(Base):
+    __tablename__ = "optimization_scaling_event"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("clock_timestamp()"),
+    )
+    detail: Mapped[dict] = mapped_column(JSONB, nullable=False)
+
+
 class OptimizationWorkerSlot(Base):
     __tablename__ = "optimization_worker_slots"
     __table_args__ = (CheckConstraint("(id = 1 AND lab IS NULL) OR (id BETWEEN 2 AND 32 AND lab IS NOT NULL AND jsonb_typeof(lab) = 'object')",
