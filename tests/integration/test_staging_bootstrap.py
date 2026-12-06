@@ -10,13 +10,17 @@ from sqlalchemy.orm import sessionmaker
 from .postgres_support import BACKEND, _run, new_database, upgrade
 
 
+HEAD = "s2sec02a001"
+
+
 def test_single_integrated_head_and_complete_history():
     config = Config(str(BACKEND / "alembic.ini"))
     scripts = ScriptDirectory.from_config(config)
-    assert scripts.get_heads() == ["s2conc01a500"]
+    assert scripts.get_heads() == [HEAD]
     chain = list(scripts.walk_revisions())
-    assert len(chain) == 22
-    assert chain[0].down_revision == "s2conc01b400"
+    assert len(chain) == 23
+    assert chain[0].down_revision == "s2conc01a500"
+    assert chain[1].down_revision == "s2conc01b400"
     assert chain[-1].down_revision is None
     assert all(not revision.is_merge_point for revision in chain)
 
@@ -33,7 +37,7 @@ def test_full_upgrade_current_and_idempotent_roles(isolated_postgres, monkeypatc
         assert current() == ""
         result = upgrade(engine, "head")
         assert result.returncode == 0, result.stderr
-        assert current() == "s2conc01a500 (head)"
+        assert current() == f"{HEAD} (head)"
         with engine.connect() as connection:
             assert connection.exec_driver_sql("SELECT count(*) FROM tipos_vidrio").scalar_one() == 6
             assert connection.exec_driver_sql("SELECT count(*) FROM tipos_vidrio_espesores").scalar_one() == 28
@@ -48,7 +52,7 @@ def test_full_upgrade_current_and_idempotent_roles(isolated_postgres, monkeypatc
         assert result.returncode == 0, result.stderr
         with engine.connect() as connection:
             assert connection.execute(sa.text("SELECT id_rol,nombre,descripcion FROM roles ORDER BY id_rol")).all() == before
-        assert current() == "s2conc01a500 (head)"
+        assert current() == f"{HEAD} (head)"
 
 
 def test_scaling_revision_preserves_the_existing_slot_and_reaches_the_staging_schema(isolated_postgres):
@@ -63,7 +67,7 @@ def test_scaling_revision_preserves_the_existing_slot_and_reaches_the_staging_sc
         result = upgrade(engine, "head")
         assert result.returncode == 0, result.stderr
         with engine.connect() as connection:
-            assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one() == "s2conc01a500"
+            assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one() == HEAD
             assert connection.exec_driver_sql(
                 "SELECT id, lab, draining, ready_at FROM optimization_worker_slots ORDER BY id"
             ).all() == [(1, None, False, None)]

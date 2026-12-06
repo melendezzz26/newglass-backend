@@ -22,7 +22,7 @@ from tests.model_contracts import current_metadata, historical_metadata
 
 PREVIOUS = "d6e7f8a9b0c1"
 REVISION = "ef6564220e70"
-HEAD = "s2conc01a500"
+HEAD = "s2sec02a001"
 
 
 def downgrade(engine):

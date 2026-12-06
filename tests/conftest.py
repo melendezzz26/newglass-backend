@@ -8,6 +8,7 @@ os.environ["PYTHON_DOTENV_DISABLED"] = "1"
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["SECRET_KEY"] = secrets.token_urlsafe(48)
 os.environ["TOKEN_MINUTOS"] = "480"
+os.environ["NEWGLASS_OPTIMIZATION_ADMISSIONS"] = "open"
 
 from datetime import datetime, timezone  # noqa: E402
 
