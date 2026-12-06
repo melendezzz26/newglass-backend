@@ -35,6 +35,11 @@ def upgrade():
                        'SELECT,INSERT,UPDATE,REFERENCES') THEN
                     RAISE EXCEPTION 'Unexpected effective service_role privilege on %', table_name;
                 END IF;
+                IF current_setting('server_version_num')::integer >= 170000 THEN
+                    IF has_table_privilege('service_role', 'public.' || table_name, 'MAINTAIN') THEN
+                        RAISE EXCEPTION 'Unexpected effective service_role MAINTAIN privilege on %', table_name;
+                    END IF;
+                END IF;
             END LOOP;
             IF has_sequence_privilege('service_role', 'public.optimization_scaling_event_id_seq',
                    'SELECT,UPDATE,USAGE') THEN
@@ -45,4 +50,4 @@ def upgrade():
 
 
 def downgrade():
-    raise RuntimeError("Do not reinstate broad service_role privileges. Recover with a forward change.")
+    """Retain least-privilege ACLs when isolated tests traverse older revisions."""

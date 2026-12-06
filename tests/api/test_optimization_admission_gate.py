@@ -1,5 +1,8 @@
 import pytest
+from fastapi import APIRouter, FastAPI
+from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
+from starlette.routing import Host, Mount
 
 from app.modules.optimization.presentation.admission_gate import ADMISSION_PATHS, optimization_admissions_open
 from main import app
@@ -19,12 +22,32 @@ def test_admission_flag_fails_closed(monkeypatch, dyno, configured, expected):
     assert optimization_admissions_open() is expected
 
 
+def effective_optimization_posts(routes, prefix=''):
+    # FastAPI 0.141.1 resolves includes, prefixes and include_in_schema through
+    # route contexts. OpenAPI alone would miss registered hidden operations.
+    for route in iter_route_contexts(routes):
+        original = route.original_route
+        if isinstance(original, (Host, Mount)):
+            mounted = getattr(route, 'starlette_route', None) or original
+            yield from effective_optimization_posts(mounted.routes, prefix + (route.path or ''))
+        elif 'POST' in (route.methods or ()):
+            path = prefix + route.path_format
+            if path.startswith('/api/optimization/'):
+                yield path, route.include_in_schema
+
+
 def test_all_optimization_posts_are_accounted_for():
-    mutation_paths = {
+    documented = {
         path for path, operations in app.openapi()['paths'].items()
         if path.startswith('/api/optimization/') and 'post' in operations
     }
-    assert mutation_paths == ADMISSION_PATHS | {
+    registered = list(effective_optimization_posts(app.routes))
+    visible = {path for path, included in registered if included}
+    hidden = {path for path, included in registered if not included}
+    assert not hidden, f'Undocumented optimization POST routes: {sorted(hidden)}'
+    assert visible == documented
+    assert len(registered) == len(visible), 'Ambiguous duplicate optimization POST paths'
+    assert visible == ADMISSION_PATHS | {
         '/api/optimization/runs/{id_optimizacion}/confirm',
         '/api/optimization/comparisons/{comparison_id}/confirm',
         '/api/optimization/comparisons/{comparison_id}/release',
@@ -32,6 +55,22 @@ def test_all_optimization_posts_are_accounted_for():
         '/api/optimization/comparisons-v2/{comparison_id}/release',
         '/api/optimization/comparisons-v2/{comparison_id}/cancel',
     }
+
+
+def test_inventory_detects_hidden_nested_operations():
+    fixture_app = FastAPI()
+    parent = APIRouter(prefix='/api')
+    child = APIRouter(prefix='/optimization')
+
+    @child.post('/hidden', include_in_schema=False)
+    def hidden():
+        return {'registered': True}
+
+    parent.include_router(child)
+    fixture_app.include_router(parent)
+    assert '/api/optimization/hidden' not in fixture_app.openapi()['paths']
+    assert list(effective_optimization_posts(fixture_app.routes)) == [('/api/optimization/hidden', False)]
+    assert TestClient(fixture_app).post('/api/optimization/hidden').json() == {'registered': True}
 
 
 @pytest.mark.parametrize('path', sorted(ADMISSION_PATHS))
