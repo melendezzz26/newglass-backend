@@ -316,6 +316,33 @@ def test_dead_worker_keeps_slot_and_fences_stale_token(worker_db):
     assert inventory(data) == (1, 0, 0)
 
 
+def test_closed_api_recovers_and_cancels_an_existing_comparison(worker_db):
+    data = worker_db
+    activate(data)
+    original, client = data.services.api("api-available")
+    key = "qa-existing-before-close"
+    accepted = accept(client, data, "A", key=key)
+    assert accepted.status_code == 201, accepted.text
+    identifier = accepted.json()["comparison_id"]
+    data.services.stop(original)
+    data.services.environment["NEWGLASS_OPTIMIZATION_ADMISSIONS"] = "closed"
+    _, closed = data.services.api("api-admissions-closed")
+
+    denied = accept(closed, data, "O", key="qa-new-while-closed")
+    assert denied.status_code == 503
+    assert denied.json()["detail"]["request_accepted"] is False
+    restored = closed.get(f"{BASE}/requests/{key}", headers=data.headers["A"])
+    assert restored.status_code == 200, restored.text
+    assert restored.json()["comparison_id"] == identifier
+    assert queue_state(closed, data, "A", identifier) == "WAITING"
+    assert owned_get(closed, data, "A", identifier, "/progress").status_code == 200
+    stopped = cancellation(closed, data, "A", summary(closed, data, "A", identifier))
+    assert stopped.status_code in {200, 202}, stopped.text
+    assert stopped.json()["cancel_state"] == "CANCELLED"
+    assert queue_state(closed, data, "A", identifier) == "TERMINAL"
+    assert inventory(data) == (1, 0, 0)
+
+
 def test_durable_active_and_waiting_cancellation_permission_revocation(worker_db):
     data = worker_db
     activate(data)

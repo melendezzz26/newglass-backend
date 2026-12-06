@@ -45,6 +45,7 @@ def main():
         if key.startswith("PG"):
             os.environ.pop(key)
     os.environ["PYTHON_DOTENV_DISABLED"] = "1"
+    os.environ.setdefault("NEWGLASS_OPTIMIZATION_ADMISSIONS", "open")
     os.environ["CORS_ORIGINS"] = "http://localhost:5173,http://127.0.0.1:5173"
     root = Path(tempfile.mkdtemp(prefix="newglass-orders-e2e-"))
     with temporary_postgres(root) as cluster, new_database(cluster) as engine:

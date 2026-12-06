@@ -57,6 +57,7 @@ def isolated_app(password):
             if key.startswith("PG") or key in {"DATABASE_URL", "SECRET_KEY"}:
                 os.environ.pop(key, None)
         os.environ.update(PYTHON_DOTENV_DISABLED="1", NEWGLASS_REQUIRE_POSTGRES="1",
+                          NEWGLASS_OPTIMIZATION_ADMISSIONS="open",
                           CORS_ORIGINS="http://127.0.0.1:5173",
                           SECRET_KEY=token_urlsafe(48), TOKEN_MINUTOS="30")
         from tests.integration.postgres_support import new_database, temporary_postgres, upgrade
