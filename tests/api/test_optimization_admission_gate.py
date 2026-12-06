@@ -21,8 +21,8 @@ def test_admission_flag_fails_closed(monkeypatch, dyno, configured, expected):
 
 def test_all_optimization_posts_are_accounted_for():
     mutation_paths = {
-        route.path for route in app.routes
-        if route.path.startswith('/api/optimization/') and 'POST' in getattr(route, 'methods', set())
+        path for path, operations in app.openapi()['paths'].items()
+        if path.startswith('/api/optimization/') and 'post' in operations
     }
     assert mutation_paths == ADMISSION_PATHS | {
         '/api/optimization/runs/{id_optimizacion}/confirm',
