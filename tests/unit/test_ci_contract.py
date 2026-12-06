@@ -32,9 +32,18 @@ def test_backend_ci_retains_resource_sensitive_suites_and_isolation():
     assert set(ci["jobs"]) == {"backend"}
     job = ci["jobs"]["backend"]
     assert job["env"]["NEWGLASS_REQUIRE_POSTGRES"] == "1"
-    commands = "\n".join(step.get("run", "") for step in job["steps"])
-    assert "pg_config --bindir" in commands
-    assert "initdb" in commands and "pg_ctl" in commands
+    run_steps = [step["run"] for step in job["steps"] if "run" in step]
+    setup = "bash .github/scripts/setup_postgres17.sh"
+    assert run_steps.index(setup) < next(
+        index for index, command in enumerate(run_steps) if "python -m pytest" in command
+    )
+    postgres_setup = (ROOT / ".github/scripts/setup_postgres17.sh").read_text(encoding="utf-8")
+    assert 'bin=/usr/lib/postgresql/17/bin' in postgres_setup
+    assert r"17\.12" in postgres_setup
+    for executable in ("initdb", "pg_ctl"):
+        assert f'test -x "$bin/{executable}"' in postgres_setup
+    assert "NEWGLASS_TEST_PG_BIN=%s" in postgres_setup and '>>"$GITHUB_ENV"' in postgres_setup
+    commands = "\n".join(run_steps)
     assert "python -m pytest tests \\" in commands
     for suite in (
         "tests/integration/optimization/test_comparison_calculation.py",
