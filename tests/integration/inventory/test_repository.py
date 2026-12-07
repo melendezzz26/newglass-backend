@@ -36,7 +36,7 @@ with patch.dict(sys.modules, {"app.shared.database": isolated_base}):
 
 
 NOW = datetime(2026, 10, 5, 12, 30, tzinfo=timezone.utc)
-HEAD = "s2conc01b400"
+HEAD = "s2sec02a001"
 
 
 @pytest.mark.parametrize("geometry", [

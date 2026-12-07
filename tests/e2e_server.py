@@ -41,6 +41,12 @@ def stop():
 
 
 def main():
+    for key in tuple(os.environ):
+        if key.startswith("PG"):
+            os.environ.pop(key)
+    os.environ["PYTHON_DOTENV_DISABLED"] = "1"
+    os.environ.setdefault("NEWGLASS_OPTIMIZATION_ADMISSIONS", "open")
+    os.environ["CORS_ORIGINS"] = "http://localhost:5173,http://127.0.0.1:5173"
     root = Path(tempfile.mkdtemp(prefix="newglass-orders-e2e-"))
     with temporary_postgres(root) as cluster, new_database(cluster) as engine:
         os.environ["DATABASE_URL"] = engine.url.render_as_string(hide_password=False)
@@ -110,7 +116,7 @@ def main():
             print(f"python -m alembic {command}\n{result.stdout}{result.stderr}", flush=True)
             if result.returncode:
                 raise RuntimeError("Alembic inspection failed")
-        print("Synthetic local database: " + os.environ["DATABASE_URL"], flush=True)
+        print("Synthetic local database ready", flush=True)
 
         # Dedicated test-only control is registered on the isolated loopback
         # application instance, never in the production FastAPI router.
@@ -148,7 +154,10 @@ def main():
                     if mode == "blocked" else SequentialProcessRunner)
             return {"worker_mode": mode}
 
-        uvicorn.run(app, host="127.0.0.1", port=8017, log_level="warning")
+        try:
+            uvicorn.run(app, host="127.0.0.1", port=8017, log_level="warning")
+        finally:
+            STATE.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

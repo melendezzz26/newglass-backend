@@ -4,13 +4,14 @@ Corre con PostgreSQL de pruebas (CI); en Windows se omite. Cada caso tiene un
 control positivo con el rol autorizado sobre los mismos datos: así se descarta
 que el 403 se deba a datos no confirmables o a una baja imposible.
 """
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.models import MovimientoInventario, Plancha, Retazo
 from app.modules.inventory.application.service import InventoryService
 from app.modules.inventory.infrastructure.repository import SqlAlchemyInventoryRepository
 from app.modules.inventory.presentation.dependencies import get_inventory_service
 from app.modules.authentication.presentation.dependencies import FORBIDDEN_MESSAGE
+from app.modules.optimization.presentation.admission_gate import ADMISSION_PATHS
 from app.shared.security import create_access_token
 from main import app
 from .test_confirmation_api import completed as completed_run
@@ -20,6 +21,34 @@ from tests.integration.optimization.test_confirmation import snapshot
 
 WAREHOUSE = "A73000002"
 FORBIDDEN = {"code": "FORBIDDEN", "message": FORBIDDEN_MESSAGE}
+
+
+def test_closed_admissions_are_side_effect_free_for_operator_and_administrator(
+    api, session_factory, create_user, monkeypatch,
+):
+    client, _, _, operator, _, _ = api
+    admin_id = create_user('A73000009', 'Administrador')
+    admin = {'Authorization': 'Bearer ' + create_access_token(admin_id, 'A73000009', 'Administrador')}
+
+    def state():
+        with session_factory() as db:
+            return db.execute(text('''
+                SELECT (SELECT count(*) FROM optimizaciones),
+                       (SELECT count(*) FROM optimization_worker_jobs),
+                       (SELECT count(*) FROM optimization_worker_attempts),
+                       (SELECT count(*) FROM optimization_stock_protections),
+                       (SELECT count(*) FROM movimientos_inventario)
+            ''')).one(), snapshot(session_factory)
+
+    monkeypatch.setenv('NEWGLASS_OPTIMIZATION_ADMISSIONS', 'closed')
+    before = state()
+    for headers in (operator, admin):
+        assert client.get('/api/auth/me', headers=headers).status_code == 200
+        for path in sorted(ADMISSION_PATHS):
+            response = client.post(path, headers=headers, json={})
+            assert response.status_code == 503, path
+            assert response.json()['detail']['request_accepted'] is False
+    assert state() == before
 
 
 def warehouse_headers(create_user) -> dict:

@@ -1,5 +1,7 @@
 # Informe de Evidencia — TA-QA-009: Seguridad Operacional del Corte
 
+> Evidencia histórica. Esta copia omite identificadores personales y valores sensibles.
+
 ## 1. Información General y Alcance
 - **Tarea**: `TA-QA-009 — Seguridad operacional del corte`
 - **Responsable**: Luis Anthony Ibañez Herrera (QA Engineer)
@@ -14,9 +16,9 @@
 ---
 
 ## 2. Entorno Real Utilizado en la Evaluación
-- **Autenticación**: Cuenta real de Administrador `A74000010` (`/api/auth/login`, HTTP 200 OK).
+- **Autenticación**: Cuenta real de Administrador `[identificador omitido]` (`/api/auth/login`, HTTP 200 OK).
 - **Plancha real extraída de Supabase**: ID `#8` (`2240.00 × 3300.00 mm`, espesor `5.5 mm`, stock activo).
-- **Cliente real extraído de Supabase**: ID `#1` (`Kispe`).
+- **Cliente real extraído de Supabase**: ID `#1` (`[cliente omitido]`).
 - **Script ejecutor**: [`backend/scripts/test_ta_qa_009_safety.py`](../../../../backend/scripts/test_ta_qa_009_safety.py).
 - **Resultados guardados**: [`backend/scripts/results_ta_qa_009.json`](../../../../backend/scripts/results_ta_qa_009.json).
 

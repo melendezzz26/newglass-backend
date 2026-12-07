@@ -1,5 +1,7 @@
 # Revisión de la rama `seguridad-owasp-zap` (backend y frontend)
 
+> Evidencia histórica. Esta copia omite identificadores personales y valores sensibles.
+
 | Campo | Valor |
 |---|---|
 | Autor de la rama | Luis Anthony Ibañez Herrera |

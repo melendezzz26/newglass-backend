@@ -32,14 +32,8 @@ jobs:
           cache-dependency-path: requirements.txt
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
-      - name: Install isolated PostgreSQL binaries
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql libpq-dev
-          pg_bin="$(pg_config --bindir)"
-          test -x "$pg_bin/initdb"
-          test -x "$pg_bin/pg_ctl"
-          echo "NEWGLASS_TEST_PG_BIN=$pg_bin" >> "$GITHUB_ENV"
+      - name: Install isolated PostgreSQL 17.12 binaries
+        run: bash .github/scripts/setup_postgres17.sh
       - name: Record backend resource baseline
         run: |
           python - <<'PY'
@@ -83,6 +77,7 @@ jobs:
             --ignore=tests/integration/optimization/test_comparison_supervision_v2.py \
             --ignore=tests/integration/optimization/test_scale_multiprocess_admission.py \
             --ignore=tests/unit/optimization/test_sequential_runner.py \
+            --ignore=tests/api/optimization/test_security_rejections_postgres.py \
             -q -ra --junitxml="$RUNNER_TEMP/newglass-backend-junit/general.xml"
           python -m pytest tests/integration/optimization/test_comparison_calculation.py -q -ra --junitxml="$RUNNER_TEMP/newglass-backend-junit/comparison-calculation.xml"
           python -m pytest tests/integration/optimization/test_comparison_supervision_v2.py -q -ra --junitxml="$RUNNER_TEMP/newglass-backend-junit/comparison-supervision.xml"
@@ -91,6 +86,7 @@ jobs:
           python -m pytest tests/integration/optimization/test_comparison_v2_http_restart.py tests/integration/optimization/test_distributed_progress.py -q -ra --junitxml="$RUNNER_TEMP/newglass-backend-junit/separated-worker.xml"
           python -m pytest tests/unit/optimization/test_sequential_runner.py -q -ra --junitxml="$RUNNER_TEMP/newglass-backend-junit/sequential-runner.xml"
           python -m pytest tests/unit/optimization/test_comparison_runner.py -q -ra --junitxml="$RUNNER_TEMP/newglass-backend-junit/comparison-runner.xml"
+          python -m pytest tests/api/optimization/test_security_rejections_postgres.py -q -ra --junitxml="$RUNNER_TEMP/newglass-backend-junit/security-rejections.xml"
       - name: Audit dependencies (EN-SEC-001, V-20)
         # Runs even if tests failed, so both results are visible in the same run.
         # pip-audit resolves requirements.txt in its own isolated environment and

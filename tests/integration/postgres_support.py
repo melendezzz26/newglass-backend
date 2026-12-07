@@ -40,7 +40,7 @@ def isolated_postgres(tmp_path_factory):
 
 
 @contextmanager
-def temporary_postgres(root):
+def temporary_postgres(root, *, tls_identity=None):
     """Owned loopback cluster, also used by the real HTTP/browser test server."""
     configured = os.environ.get("NEWGLASS_TEST_PG_BIN")
     found = shutil.which("initdb")
@@ -56,6 +56,12 @@ def temporary_postgres(root):
     assert result.returncode == 0, result.stderr
     with (data / "postgresql.conf").open("a", encoding="utf-8") as config:
         config.write("\nunix_socket_directories = ''\ntimezone = 'UTC'\n")
+        if tls_identity is not None:
+            cert, key = tls_identity
+            shutil.copyfile(cert, data / "server.crt")
+            shutil.copyfile(key, data / "server.key")
+            (data / "server.key").chmod(0o600)
+            config.write("ssl = on\n")
     with socket.socket() as reservation:
         reservation.bind(("127.0.0.1", 0))
         port = reservation.getsockname()[1]
