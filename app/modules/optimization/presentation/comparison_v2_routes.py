@@ -5,13 +5,14 @@ import time
 from typing import Annotated, Literal
 from pydantic import Field
 
-from fastapi import APIRouter, Depends, Header, Path, Query, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request, Response
 from starlette.concurrency import run_in_threadpool
 from app.modules.authentication.presentation.dependencies import get_database_session
 
 from ..application.errors import RunError
 from ..application.comparison_confirmation import ConfirmComparisonV2
 from ..application.visual import MAX_RESPONSE_BYTES, mask_window
+from .admission_gate import ADMISSION_CLOSED_DETAIL
 from .comparison_routes import ObservationResponse
 from .comparison_supervision_v2 import get_comparison_v2_coordinator
 from .comparison_v2_schemas import ComparisonSummaryV2, ExecutionResponseV2, ComparisonReleaseV2, ComparisonMaskPayloadV2, PositiveIdV2
@@ -93,9 +94,12 @@ def retained_job(coordinator,identifier):
 
 
 @router.post('',status_code=201,response_model=ComparisonSummaryV2)
-def start(request:ComparisonRequestV2,response:Response,key:Key,
+def start(request:ComparisonRequestV2,http_request:Request,response:Response,key:Key,
           user=Depends(run_permission('optimization.execute')),
           uow=Depends(get_comparison_v2_uow),coordinator=Depends(get_comparison_v2_coordinator)):
+    permitted = getattr(http_request.state, 'optimization_acceptance_orders', None)
+    if permitted is not None and not permitted.issuperset(request.order_ids):
+        raise HTTPException(503, ADMISSION_CLOSED_DETAIL, headers={'Cache-Control': 'no-store'})
     accepted=coordinator.start(request.order_ids,user.user_id,key)
     # An ambiguous recovered request must not masquerade as a successful new start.
     current=load(accepted.comparison_id,user.user_id,uow,coordinator)

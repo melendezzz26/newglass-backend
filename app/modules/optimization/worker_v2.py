@@ -178,6 +178,17 @@ class SeparatedComparisonWorker(ComparisonV2Coordinator):
             tx.worker_jobs.require_worker_profile(slots, self.profile, self.lane)
             if self.lane is not None and execution_policy(tx.session).mixed:
                 raise RunError("LAB_SCOPE_MISMATCH", "El worker no está inscrito en el entorno paralelo acreditado.")
+            if isinstance(self.resources, ProcessWorker):
+                driver = tx.session.connection().connection.driver_connection
+                libpq = getattr(driver, "pgconn", getattr(driver, "info", None))
+                logger.info(
+                    "bounded_worker_attested profile=%s dyno=%s memory_mib=%s slots=%s pilot=true mixed=false "
+                    "tls=%s address_limit=%s process_limit=%s core_limit=%s %s",
+                    self.resources.profile["mode"], os.getenv("DYNO"), os.getenv("NEWGLASS_DYNO_MEMORY_MIB"),
+                    len(slots), getattr(libpq, "ssl_in_use", None), resource.getrlimit(resource.RLIMIT_AS),
+                    resource.getrlimit(resource.RLIMIT_NPROC), resource.getrlimit(resource.RLIMIT_CORE),
+                    self.resources.check(admission=True),
+                )
         logger.info("worker_v2_ready max_active=%s pool_limit=%s", self.max_active, self.pool.size())
         stopping_at = None
         maintenance_at = monotonic() + 15
