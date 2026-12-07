@@ -2,6 +2,7 @@
 import argparse
 from contextlib import nullcontext
 import logging
+import os
 import resource
 import signal
 from functools import partial
@@ -23,8 +24,12 @@ from .application.errors import RunError
 from .infrastructure.comparison_v2_uow import SqlComparisonPersistenceUnitOfWork
 from .infrastructure.durable_ff_worker import DurableFFWork
 from .infrastructure.in_process_admission import InProcessRunAdmission
+from .infrastructure.isolated_worker import IsolatedWorker
 from .infrastructure.parallel_lab import ParallelLab
-from .infrastructure.worker_jobs import configure_lab_capacity, enable_pilot, require_pilot
+from .infrastructure.process_worker import ProcessWorker
+from .infrastructure.worker_profiles import ISOLATED_PROFILE, MAX_WORKER_SLOTS, PROCESS_PROFILE
+from .infrastructure.worker_jobs import (configure_isolated_capacity, configure_lab_capacity, enable_pilot,
+                                       execution_policy, require_pilot)
 from .infrastructure.worker_recovery import recover_abandoned_ff, recover_abandoned_v2
 from .presentation.comparison_queue_v2 import finish_waiting, queue_limits
 from .presentation.comparison_supervision_v2 import ComparisonV2Coordinator, SupervisedJob
@@ -38,16 +43,20 @@ def cpu_ms():
 
 
 class SeparatedComparisonWorker(ComparisonV2Coordinator):
-    def __init__(self, unit_of_work, *, pool, max_active=1, lab=None, **kwargs):
+    def __init__(self, unit_of_work, *, pool, max_active=1, lab=None, isolated=None, **kwargs):
         super().__init__(unit_of_work, InProcessRunAdmission(), **kwargs)
-        if max_active not in (0, 1):
-            raise ValueError("Worker capacity must be 0 or 1")
-        self.max_active, self.pool, self.lab = max_active, pool, lab
+        if max_active not in (0, 1) or lab is not None and isolated is not None:
+            raise ValueError("Invalid worker configuration")
+        self.max_active, self.pool = max_active, pool
+        self.resources = isolated or lab
+        self.profile = (getattr(isolated, "profile", ISOLATED_PROFILE) if isolated is not None
+                        else lab.profile if lab is not None else None)
+        self.lane = isolated.lane if isolated is not None else None
 
     def _claim(self):
         claimed = None
-        if self.lab is not None:
-            self.lab.check(admission=True)
+        if self.resources is not None:
+            self.resources.check(admission=True)
         try:
             with self.uow() as tx:
                 claimed = self._claim_in_transaction(tx)
@@ -65,7 +74,7 @@ class SeparatedComparisonWorker(ComparisonV2Coordinator):
         tx.worker_jobs.block_stale()
         if recover_abandoned_v2(tx) or recover_abandoned_ff(tx):
             return None  # Commit closure evidence before the next admission/claim transaction.
-        waiting = tx.worker_jobs.next_waiting(self.lab.profile if self.lab is not None else None)
+        waiting = tx.worker_jobs.next_waiting(self.profile, lane=self.lane)
         if waiting is None:
             return None
         row, slot = waiting
@@ -166,12 +175,25 @@ class SeparatedComparisonWorker(ComparisonV2Coordinator):
         with self.uow() as tx:
             require_pilot(tx.session)
             slots = tx.worker_jobs.slots()
-            if len(slots) == 2 and (self.lab is None or self.lab.profile != slots[1].lab):
+            tx.worker_jobs.require_worker_profile(slots, self.profile, self.lane)
+            if self.lane is not None and execution_policy(tx.session).mixed:
                 raise RunError("LAB_SCOPE_MISMATCH", "El worker no está inscrito en el entorno paralelo acreditado.")
+            if isinstance(self.resources, ProcessWorker):
+                driver = tx.session.connection().connection.driver_connection
+                libpq = getattr(driver, "pgconn", getattr(driver, "info", None))
+                logger.info(
+                    "bounded_worker_attested profile=%s dyno=%s memory_mib=%s slots=%s pilot=true mixed=false "
+                    "tls=%s address_limit=%s process_limit=%s core_limit=%s %s",
+                    self.resources.profile["mode"], os.getenv("DYNO"), os.getenv("NEWGLASS_DYNO_MEMORY_MIB"),
+                    len(slots), getattr(libpq, "ssl_in_use", None), resource.getrlimit(resource.RLIMIT_AS),
+                    resource.getrlimit(resource.RLIMIT_NPROC), resource.getrlimit(resource.RLIMIT_CORE),
+                    self.resources.check(admission=True),
+                )
         logger.info("worker_v2_ready max_active=%s pool_limit=%s", self.max_active, self.pool.size())
         stopping_at = None
         maintenance_at = monotonic() + 15
         sample_at = monotonic()
+        registration_at = monotonic()
         healthy = True
         try:
             while True:
@@ -184,12 +206,21 @@ class SeparatedComparisonWorker(ComparisonV2Coordinator):
                     if monotonic() >= stopping_at:
                         break
                 try:
-                    if self.lab is not None and monotonic() >= sample_at:
+                    if self.resources is not None and monotonic() >= sample_at:
                         sample_at = monotonic() + 1
                         try:
-                            sample = self.lab.check()
+                            sample = self.resources.check()
                             healthy = True
-                            logger.info("parallel_host_resources %s", sample)
+                            if isinstance(self.resources, ProcessWorker):
+                                identifier = self.job.comparison.comparison_id if self.job is not None else None
+                                logger.info("bounded_worker_resources comparison_id=%s %s", identifier, sample)
+                                if not stop.is_set() and monotonic() >= registration_at:
+                                    with self.uow() as tx:
+                                        tx.session.execute(text("SET LOCAL lock_timeout = '250ms'"))
+                                        tx.worker_jobs.ready(self.lane)
+                                    registration_at = monotonic() + 4
+                            else:
+                                logger.info("parallel_host_resources %s", sample)
                         except RunError:
                             healthy = False
                             if self.job is not None:
@@ -226,29 +257,47 @@ class SeparatedComparisonWorker(ComparisonV2Coordinator):
                 self.shutdown()
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     flags = parser.add_mutually_exclusive_group()
     flags.add_argument("--enable-pilot", action="store_true", help="Enable the worker profile on a drained database and exit")
     flags.add_argument("--enable-mixed", action="store_true", help="Enable distributed FF/V1/V2 admission on a drained database")
     flags.add_argument("--lab-capacity", type=int, choices=(1, 2), help="Configure global slots on drained local PostgreSQL")
     flags.add_argument("--lab-worker", type=int, choices=(1, 2), help="Run one enrolled Linux laboratory candidate")
+    flags.add_argument("--isolated-capacity", type=int, choices=(1, 2), help="Change isolated V2 capacity on drained local PostgreSQL")
+    flags.add_argument("--isolated-worker", type=int, choices=(1, 2), help="Run one worker in a dedicated kernel cgroup")
+    flags.add_argument("--bounded-worker", type=int, choices=range(1, MAX_WORKER_SLOTS + 1), help=argparse.SUPPRESS)
+    flags.add_argument("--bounded-capacity", type=int, choices=(1, 2), help="Configure bounded workers on local PostgreSQL")
     parser.add_argument("--lab-slice", help="Name of the dedicated cgroup v2 slice for both laboratory candidates")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO)
     url = database_url()
     target = make_url(url)
     if target.get_backend_name() != "postgresql":
         parser.error("El worker requiere PostgreSQL.")
-    if (args.enable_pilot or args.enable_mixed or args.lab_capacity or args.lab_worker) and target.host not in (
-            "127.0.0.1", "::1", "localhost"):
+    local = target.host in ("127.0.0.1", "::1", "localhost")
+    capacity = args.isolated_capacity or args.bounded_capacity
+    if (args.enable_pilot or args.enable_mixed or args.lab_capacity or args.lab_worker or capacity) and not local:
         parser.error("La activación del piloto requiere PostgreSQL local de loopback.")
+    fixed_lane = args.isolated_worker or args.bounded_worker
+    if (capacity or fixed_lane) and (
+            {"host", "hostaddr", "service"} & target.query.keys()
+            or any(os.getenv(name) for name in ("PGHOSTADDR", "PGSERVICE"))):
+        parser.error("El perfil aislado no admite reenrutamiento de PostgreSQL.")
+    if fixed_lane and not local and (target.query.get("sslmode") != "verify-full"
+                                                or not target.query.get("sslrootcert")):
+        parser.error("El worker aislado remoto requiere TLS verify-full y una CA explícita.")
     needs_lab = args.lab_capacity == 2 or args.lab_worker is not None
     if needs_lab != bool(args.lab_slice):
         parser.error("Indica la slice de laboratorio para inscribir un worker o habilitar dos plazas.")
     lab = ParallelLab.discover(args.lab_slice) if needs_lab else None
+    isolated = IsolatedWorker.discover(args.isolated_worker) if args.isolated_worker else None
+    if args.bounded_worker:
+        isolated = ProcessWorker.discover(args.bounded_worker)
     options = database_engine_options(url)
     options.setdefault("connect_args", {}).setdefault("connect_timeout", 3)
+    if fixed_lane and not local:
+        options["connect_args"]["gssencmode"] = "disable"
     engine = create_engine(url, **{**options, "pool_size": 2, "max_overflow": 0, "pool_timeout": 2})
     uow = partial(SqlComparisonPersistenceUnitOfWork, sessionmaker(engine))
     try:
@@ -262,13 +311,19 @@ def main():
                 configure_lab_capacity(tx, lab.profile if lab is not None else None)
             logger.info("worker_lab_capacity=%s", args.lab_capacity)
             return
+        if capacity is not None:
+            with uow() as tx:
+                configure_isolated_capacity(tx, enabled=capacity == 2,
+                                            profile=PROCESS_PROFILE if args.bounded_capacity else ISOLATED_PROFILE)
+            logger.info("worker_fixed_lane_capacity=%s", capacity)
+            return
         stop = Event()
         for signum in (signal.SIGINT, signal.SIGTERM):
             signal.signal(signum, lambda *_: stop.set())
-        runner_options = {"lab": lab} if lab is not None else {}
-        with (lab.lane(args.lab_worker) if lab is not None else nullcontext()):
+        guard = isolated.hold() if isolated is not None else lab.lane(args.lab_worker) if lab is not None else nullcontext()
+        with guard:
             SeparatedComparisonWorker(uow, pool=engine.pool, max_active=queue_limits()["max_active"],
-                                      **runner_options).serve(stop)
+                                      lab=lab, isolated=isolated).serve(stop)
     finally:
         engine.dispose()
 

@@ -61,9 +61,17 @@ def calculation_worker_v2(scope_values, payload, minimums, connection, gate, sta
         if scope.method == "M6-BS" and budget.calculation_seconds > DEFAULT_COMPARISON_BUDGET.calculation_seconds:
             # Leave time for exact final metrics and sending the persisted result.
             beam_limits = BeamSearchLimits(seconds=max(BeamSearchLimits.seconds, budget.calculation_seconds * 0.9))
+        measure = os.getenv("NEWGLASS_BOUNDED_DYNO_WORKERS") == "1"
+        if measure:
+            wall_started, cpu_started = time.time_ns(), time.process_time_ns()
         adapted = EngineExecutionAdapter(scope.method, beam_limits=beam_limits).execute(scope, problem,
             minimum_width_mm=Decimal(minimums[0]), minimum_height_mm=Decimal(minimums[1]),
             checkpoint=checkpoint, on_observation=observe if observed else None)
+        if measure:
+            print("bounded_engine_measurement " + json.dumps(dict(
+                comparison_id=scope.comparison_id, execution_id=scope.execution_id,
+                method=scope.method, pid=os.getpid(), start_ns=wall_started,
+                end_ns=time.time_ns(), cpu_ns=time.process_time_ns() - cpu_started)), flush=True)
         send("result", dict(snapshot=encode_result_v4(adapted.payload), residuals=json_value(adapted.residuals),
             observer_error_type=adapted.observer_error_type, error_type=adapted.error_type,
             observations=observations, observation_bytes=observation_bytes,

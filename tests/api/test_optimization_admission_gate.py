@@ -1,10 +1,16 @@
+import json
+import time
+from types import SimpleNamespace
+
 import pytest
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
 from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
 from starlette.routing import Host, Mount
 
-from app.modules.optimization.presentation.admission_gate import ADMISSION_PATHS, optimization_admissions_open
+from app.modules.optimization.presentation.admission_gate import ADMISSION_PATHS, OptimizationAdmissionGate, optimization_admissions_open
+from app.modules.optimization.presentation.comparison_v2_routes import start as start_v2
+from app.shared.security import create_access_token
 from main import app
 
 
@@ -96,3 +102,50 @@ def test_closed_mode_preserves_docs_and_keeps_recovery_authenticated(monkeypatch
         assert client.get(path).status_code == 200
     assert client.get('/api/optimization/comparisons-v2/1/progress').status_code == 401
     assert client.post('/api/optimization/comparisons-v2/1/cancel', json={}).status_code == 401
+
+
+def test_acceptance_applies_only_to_scoped_signed_actors_and_v2(monkeypatch):
+    monkeypatch.setenv('NEWGLASS_OPTIMIZATION_ADMISSIONS', 'acceptance')
+    monkeypatch.setenv('NEWGLASS_OPTIMIZATION_ACCEPTANCE_SCOPE', json.dumps({
+        'expires_at': int(time.time()) + 90, 'users': {'100': [41, 42]},
+    }))
+    api = FastAPI()
+    api.add_middleware(OptimizationAdmissionGate)
+
+    @api.post('/api/optimization/comparisons-v2')
+    def scoped(request: Request):
+        return sorted(request.state.optimization_acceptance_orders)
+
+    client = TestClient(api)
+    scoped_headers = {'Authorization': 'Bearer ' + create_access_token(100, 'Z00000100', 'Operario')}
+    other_headers = {'Authorization': 'Bearer ' + create_access_token(101, 'Z00000101', 'Administrador')}
+    for path in ADMISSION_PATHS - {'/api/optimization/comparisons-v2'}:
+        assert client.post(path, headers=scoped_headers).status_code == 503
+    path = '/api/optimization/comparisons-v2'
+    assert client.post(path, headers=other_headers).status_code == 503
+    assert client.post(path, headers={'Authorization': 'Bearer unsigned'}).status_code == 503
+    assert client.post(path, headers=scoped_headers).json() == [41, 42]
+    monkeypatch.setenv('NEWGLASS_OPTIMIZATION_ADMISSIONS', 'closed')
+    assert client.post(path, headers=scoped_headers).status_code == 503
+
+
+@pytest.mark.parametrize('expires', [-1, 7201])
+def test_acceptance_rejects_invalid_windows(monkeypatch, expires):
+    monkeypatch.setenv('NEWGLASS_OPTIMIZATION_ADMISSIONS', 'acceptance')
+    monkeypatch.setenv('NEWGLASS_OPTIMIZATION_ACCEPTANCE_SCOPE', json.dumps({
+        'expires_at': int(time.time()) + expires, 'users': {'100': [41]},
+    }))
+    response = TestClient(app).post('/api/optimization/comparisons-v2', headers={
+        'Authorization': 'Bearer ' + create_access_token(100, 'Z00000100', 'Operario'),
+    }, json={'order_ids': [41]})
+    assert response.status_code == 503
+    assert response.json()['detail']['request_accepted'] is False
+
+
+def test_v2_rejects_orders_outside_scope_before_calling_coordinator():
+    with pytest.raises(HTTPException) as blocked:
+        start_v2(SimpleNamespace(order_ids=[41, 43]),
+                 SimpleNamespace(state=SimpleNamespace(optimization_acceptance_orders=frozenset({41, 42}))),
+                 Response(), 'synthetic-key', user=SimpleNamespace(user_id=100), uow=None, coordinator=None)
+    assert blocked.value.status_code == 503
+    assert blocked.value.detail['request_accepted'] is False
