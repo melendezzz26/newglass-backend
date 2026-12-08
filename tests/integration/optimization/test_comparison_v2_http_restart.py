@@ -239,7 +239,8 @@ def test_database_outage_at_worker_boundary(worker_db, phase, duration):
     assert inventory(data) == (1, 0, 0)
 
 
-def test_attested_container_recovery_preserves_completed_results(worker_db, tmp_path):
+@pytest.mark.parametrize("cancel_concurrently", [False, True])
+def test_attested_container_recovery_preserves_completed_results(worker_db, tmp_path, cancel_concurrently):
     from app.models import OptimizationStockProtection
     from app.modules.optimization.infrastructure.recovery_authorization import (
         attempt_fingerprint, close_authorized_attempt,
@@ -291,7 +292,20 @@ def test_attested_container_recovery_preserves_completed_results(worker_db, tmp_
                     "-out", sig], check=True)
     with pytest.raises(ValueError):
         close_authorized_attempt(data.uow, statement.read_bytes() + b" ", sig.read_bytes(), public)
-    assert close_authorized_attempt(data.uow, statement.read_bytes(), sig.read_bytes(), public) == "closed"
+    def close():
+        return close_authorized_attempt(data.uow, statement.read_bytes(), sig.read_bytes(), public)
+
+    cancelled = False
+    if cancel_concurrently:
+        snapshot = summary(client, data, "A", identifier)
+        with ThreadPoolExecutor(2) as pool:
+            closing = pool.submit(close)
+            response = cancellation(client, data, "A", snapshot)
+            assert response.status_code in (202, 409)
+            cancelled = response.status_code == 202
+            assert closing.result(timeout=15) == "closed"
+    else:
+        assert close() == "closed"
     assert close_authorized_attempt(data.uow, statement.read_bytes(), sig.read_bytes(), public) == "already_closed"
     with data.uow() as tx:
         closed = tx.comparisons_v2.get(identifier)
@@ -301,10 +315,11 @@ def test_attested_container_recovery_preserves_completed_results(worker_db, tmp_
         assert attempt.closed_at and attempt.closure == "ATTESTED_CONTAINER"
         assert attempt.recovery_evidence["attempt_sha256"] == fingerprint
         assert closed.executions[:2] == original.executions[:2] and all(e.eligible for e in closed.executions[:2])
-        assert all(e.diagnostic.termination_reason == "WORKER_STOPPED" for e in closed.executions[2:])
+        expected_reason = "CANCELLED" if cancelled else "WORKER_STOPPED"
+        assert all(e.diagnostic.termination_reason == expected_reason for e in closed.executions[2:])
         assert not tx.session.scalar(select(func.count()).select_from(OptimizationStockProtection)
                                      .where(OptimizationStockProtection.job_id == identifier))
-        assert tx.session.get(Pedido, data.orders["A"]).estado == "OPTIMIZADO"
+        assert tx.session.get(Pedido, data.orders["A"]).estado == ("PENDIENTE" if cancelled else "OPTIMIZADO")
     with pytest.raises(RunError):
         with data.uow() as tx:
             tx.comparisons_v2.require_supervisor(identifier, token)
@@ -409,6 +424,26 @@ def test_two_apis_two_reclaimers_and_api_restart_do_not_interrupt_calculation(wo
             headers={**data.headers[actor], "Idempotency-Key": "qa-separated-confirm"},
             json={"execution_id": current["selected_execution_id"], "expected_version": current["version"]})
 
+    with data.engine.begin() as control:
+        control.exec_driver_sql("""
+            CREATE FUNCTION fail_synthetic_confirmation() RETURNS trigger LANGUAGE plpgsql AS
+            $$ BEGIN RAISE EXCEPTION 'synthetic interrupted confirmation'; END $$
+        """)
+        control.exec_driver_sql("""
+            CREATE TRIGGER fail_synthetic_confirmation
+            BEFORE INSERT ON movimientos_inventario FOR EACH ROW EXECUTE FUNCTION fail_synthetic_confirmation()
+        """)
+    interrupted = confirm("A", restarted, a)
+    assert interrupted.status_code == 500
+    assert "synthetic interrupted confirmation" not in interrupted.text
+    assert inventory(data) == (1, 0, 0)
+    assert not summary(restarted, data, "A", ids["A"])["confirmed"]
+    with data.sessions() as db:
+        assert db.get(Pedido, data.orders["A"]).estado == "OPTIMIZADO"
+    with data.engine.begin() as control:
+        control.exec_driver_sql("DROP TRIGGER fail_synthetic_confirmation ON movimientos_inventario")
+        control.exec_driver_sql("DROP FUNCTION fail_synthetic_confirmation()")
+
     with ThreadPoolExecutor(2) as requests:
         confirmed = [f.result() for f in (requests.submit(confirm, "A", restarted, a),
                                           requests.submit(confirm, "O", api_b, b))]
@@ -507,6 +542,46 @@ def test_durable_active_and_waiting_cancellation_permission_revocation(worker_db
     wait_for(lambda: queue_state(client, data, "O", revoked), lambda status: status == "TERMINAL")
     denial = summary(client, data, "O", revoked)
     assert all(job["diagnostic"]["statistics"] == {"queue_permission_revoked": 1} for job in denial["executions"])
+    assert inventory(data) == (1, 0, 0)
+
+
+@pytest.mark.parametrize("target", ["supervisor-sigterm", "engine-sigkill"])
+def test_termination_during_calculation_is_durable(worker_db, target):
+    from app.models import OptimizationStockProtection
+
+    data = worker_db
+    activate(data)
+    _, client = data.services.api("api-termination")
+    first = accept(client, data, "A").json()["comparison_id"]
+    second = accept(client, data, "O").json()["comparison_id"]
+    worker = data.services.worker("worker-termination", hold=data.orders["A"])
+    wait_running(client, data, "A", first)
+    with data.uow() as tx:
+        active = tx.comparisons_v2.get(first)
+        child = active.runtime["workers"][str(active.executions[0].execution_id)]
+        assert process_identity(child["pid"]) == dict(child)
+    if target == "supervisor-sigterm":
+        worker.send_signal(signal.SIGTERM)
+        assert worker.wait(timeout=24) == 0
+        assert queue_state(client, data, "O", second) == "WAITING"
+        data.services.worker("worker-after-termination")
+    else:
+        os.kill(child["pid"], signal.SIGKILL)
+    wait_for(lambda: queue_state(client, data, "A", first), lambda state: state == "TERMINAL")
+    wait_for(lambda: queue_state(client, data, "O", second), lambda state: state == "TERMINAL")
+    assert process_identity(child["pid"]) != dict(child)
+
+    with data.uow() as tx:
+        final = tx.comparisons_v2.get(first)
+        job = tx.session.get(OptimizationWorkerJob, first)
+        attempt = tx.session.get(OptimizationWorkerAttempt, (first, 1))
+        assert (job.state, job.slot, job.generation) == ("TERMINAL", None, 1)
+        assert final.supervisor_stopped and attempt.closed_at
+        assert final.executions[0].result is None
+        expected_order = "PENDIENTE" if target == "supervisor-sigterm" else "OPTIMIZADO"
+        assert tx.session.get(Pedido, data.orders["A"]).estado == expected_order
+        assert not tx.session.scalar(select(func.count()).select_from(OptimizationStockProtection))
+        assert all(e.eligible for e in tx.comparisons_v2.get(second).executions)
     assert inventory(data) == (1, 0, 0)
 
 
