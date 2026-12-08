@@ -239,6 +239,52 @@ def test_database_outage_at_worker_boundary(worker_db, phase, duration):
     assert inventory(data) == (1, 0, 0)
 
 
+def pid_namespace_launcher():
+    flags = ("--pid", "--fork", "--mount-proc", "--kill-child")
+    rootless = ("unshare", "--user", "--map-root-user", *flags)
+    check = [sys.executable, "-c", "import os; assert os.getpid() == 1"]
+    probe = subprocess.run([*rootless, *check], capture_output=True, check=False)
+    if probe.returncode == 0 and os.environ.get("NEWGLASS_TEST_PRIVILEGED_NAMESPACE") != "1":
+        return rootless
+    # The hosted Ubuntu runner restricts unprivileged uid maps. Use sudo only
+    # for the namespace setup, then drop to the runner's uid/gid before Python.
+    assert os.environ.get("GITHUB_ACTIONS") == "true" or os.environ.get("NEWGLASS_TEST_PRIVILEGED_NAMESPACE") == "1", (
+        probe.stderr.decode()
+    )
+    env = ("DATABASE_URL", "SECRET_KEY", "PYTHONPATH", "PYTHONDONTWRITEBYTECODE", "PYTHON_DOTENV_DISABLED",
+           "NEWGLASS_OPTIMIZATION_ADMISSIONS", "PGAPPNAME", "TMPDIR", "QA_RECOVERY_READY", "QA_RESUME_ENGINE",
+           "QA_RECOVERY_PHASE")
+    launcher = ("sudo", "-n", f"--preserve-env={','.join(env)}", "/usr/bin/unshare", *flags,
+                "/usr/bin/setpriv", "--reuid", str(os.getuid()), "--regid", str(os.getgid()),
+                "--clear-groups", "--no-new-privs")
+    expected_uid = os.getuid()
+    result = subprocess.run([*launcher, sys.executable, "-c",
+                             f"import os; assert os.getpid() == 1 and os.getuid() == {expected_uid} and not os.getgroups()"],
+                            capture_output=True, check=False)
+    assert result.returncode == 0, result.stderr.decode()
+    return launcher
+
+
+def namespace_init_under(launcher_pid, namespace_inode):
+    pending = [launcher_pid]
+    while pending:
+        parent = pending.pop()
+        children = Path(f"/proc/{parent}/task/{parent}/children").read_text().split()
+        for child in children:
+            pid = int(child)
+            try:
+                inode = Path(f"/proc/{pid}/ns/pid").stat().st_ino
+            except PermissionError:
+                inode = None  # sudo may add a monitor owned by root.
+            if inode == namespace_inode:
+                status = Path(f"/proc/{pid}/status").read_text().splitlines()
+                expected = next(line.split()[-1] for line in status if line.startswith("NSpid:"))
+                assert expected == "1"
+                return pid
+            pending.append(pid)
+    raise AssertionError("Could not bind namespace init to the controlled launcher")
+
+
 @pytest.mark.parametrize("cancel_concurrently", [False, True])
 def test_attested_container_recovery_preserves_completed_results(worker_db, tmp_path, cancel_concurrently):
     from app.models import OptimizationStockProtection
@@ -247,10 +293,7 @@ def test_attested_container_recovery_preserves_completed_results(worker_db, tmp_
     )
 
     data = worker_db
-    prefix = ("unshare", "--user", "--map-root-user", "--pid", "--fork", "--mount-proc", "--kill-child")
-    probe = subprocess.run([*prefix, sys.executable, "-c", "import os; assert os.getpid() == 1"],
-                           capture_output=True, check=False)
-    assert probe.returncode == 0, probe.stderr.decode()
+    prefix = pid_namespace_launcher()
     activate(data)
     _, client = data.services.api("api-namespace")
     identifier = accept(client, data, "A").json()["comparison_id"]
@@ -259,15 +302,15 @@ def test_attested_container_recovery_preserves_completed_results(worker_db, tmp_
         original = tx.comparisons_v2.get(identifier)
         attempt = tx.session.get(OptimizationWorkerAttempt, (identifier, 1))
         assert attempt.owner_identity["pid"] == 1 and attempt.owner_scope != process_scope()
+        namespace_inode = int(attempt.owner_scope.rsplit(":", 1)[1])
         fingerprint = attempt_fingerprint(attempt)
         token = WorkerClaim(attempt.owner_token, attempt.generation)
         assert [e.dispatch_state for e in original.executions] == ["TERMINATED"] * 2 + ["STARTING"] + ["QUEUED"] * 3
         assert original.runtime["workers"][str(original.executions[2].execution_id)] is None
     # Killing the namespace init is different from killing a worker name or
     # expiring a heartbeat. The kernel kills all processes in that namespace.
-    children = Path(f"/proc/{previous.pid}/task/{previous.pid}/children").read_text().split()
-    assert len(children) == 1
-    os.kill(int(children[0]), signal.SIGKILL)
+    init = namespace_init_under(previous.pid, namespace_inode)
+    os.kill(init, signal.SIGKILL)
     assert previous.wait(timeout=10) != 0
     terminated_at = datetime.now(timezone.utc)
     replacement = data.services.worker("worker-replacement")
@@ -696,7 +739,7 @@ def test_live_stale_owner_blocks_then_pre_dispatch_death_allows_one_new_generati
     activate(data)
     _, api = data.services.api("api-generation")
     identifier = accept(api, data, "A").json()["comparison_id"]
-    old = data.services.recovery_worker("owner-old", "BEFORE")
+    old = data.services.recovery_worker("owner-old", "BEFORE_WITHOUT_REAPER")
     initial = operational_attempt(data, identifier, 1)
     assert initial.owner_identity == process_identity(old.pid)
     old.send_signal(signal.SIGSTOP)

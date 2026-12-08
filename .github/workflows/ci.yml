@@ -62,6 +62,13 @@ jobs:
           print("supervisor_rss_budget_bytes=251658240")
           print("worker_address_budget_bytes=268435456")
           PY
+      - name: Verify isolated PID namespace support
+        run: |
+          if ! unshare --user --map-root-user --pid --fork --mount-proc --kill-child /bin/sh -c 'test "$$" -eq 1'; then
+            sudo -n /usr/bin/unshare --pid --fork --mount-proc --kill-child \
+              /usr/bin/setpriv --reuid "$(id -u)" --regid "$(id -g)" --clear-groups --no-new-privs \
+              /bin/sh -c 'test "$$" -eq 1'
+          fi
       - name: Run tests
         # Keep the resource-sensitive suites in fresh pytest processes. The
         # production preflight must remain enabled and every command is

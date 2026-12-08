@@ -117,9 +117,14 @@ def run_recovery_worker():
             return super()._claim()
 
         def _launch(self, *args, **kwargs):
-            if os.environ["QA_RECOVERY_PHASE"] == "BEFORE":
+            if phase in ("BEFORE", "BEFORE_WITHOUT_REAPER"):
                 recovery_barrier()  # Claim committed. No spawn intent yet.
             return super()._launch(*args, **kwargs)
+
+        def _close(self, job):
+            if phase == "BEFORE_WITHOUT_REAPER":
+                return False  # The test kills this process before it can reconcile its own join.
+            return super()._close(job)
 
         def _launch_ff(self, job):
             if os.environ["QA_RECOVERY_PHASE"] == "FF_BEFORE":
