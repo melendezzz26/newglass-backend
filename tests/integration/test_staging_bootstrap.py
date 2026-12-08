@@ -19,9 +19,9 @@ def test_single_integrated_head_and_complete_history():
     assert scripts.get_heads() == [HEAD]
     chain = list(scripts.walk_revisions())
     assert len(chain) == 24
-    assert chain[0].down_revision == "s2sec02a001"
-    assert chain[0].down_revision == "s2conc01a500"
-    assert chain[1].down_revision == "s2conc01b400"
+    assert [revision.down_revision for revision in chain[:3]] == [
+        "s2sec02a001", "s2conc01a500", "s2conc01b400",
+    ]
     assert chain[-1].down_revision is None
     assert all(not revision.is_merge_point for revision in chain)
 
