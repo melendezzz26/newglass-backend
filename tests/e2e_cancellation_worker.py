@@ -88,14 +88,23 @@ def recovery_barrier():
 
 def run_recovery_worker():
     from app.modules.optimization import worker_v2
+    from app.modules.optimization.infrastructure.comparison_v2_uow import SqlComparisonV2Repository
     from app.modules.optimization.infrastructure.sequential_runner import SequentialProcessRunner
+
+    phase = os.environ["QA_RECOVERY_PHASE"]
 
     class GatedRunner(SequentialProcessRunner):
         def events(self, *args, **kwargs):
             with closing(super().events(*args, **kwargs)) as events:
                 for event in events:
+                    if phase == "STARTING" and event["kind"] == "spawned" and event["scope"].method == "WF":
+                        recovery_barrier()  # The child exists; its identity is not durable yet.
+                    elif phase == "DISPATCH" and event["kind"] == "dispatching":
+                        recovery_barrier()
+                    elif phase == "BEFORE_RESULT" and event["kind"] == "result":
+                        recovery_barrier()
                     yield event
-                    if os.environ["QA_RECOVERY_PHASE"] == "AFTER" and event["kind"] == "result":
+                    if phase == "AFTER" and event["kind"] == "result":
                         recovery_barrier()  # The result write and descendant join already occurred.
 
     class GatedWorker(worker_v2.SeparatedComparisonWorker):
@@ -119,6 +128,14 @@ def run_recovery_worker():
             return super()._observe_claim(job)
 
     worker_v2.SeparatedComparisonWorker = GatedWorker
+    if phase == "CLOSE":
+        stop = SqlComparisonV2Repository.record_supervisor_stopped
+
+        def gated_closure(self, *args, **kwargs):
+            recovery_barrier()
+            return stop(self, *args, **kwargs)
+
+        SqlComparisonV2Repository.record_supervisor_stopped = gated_closure
     worker_v2.main()
 
 

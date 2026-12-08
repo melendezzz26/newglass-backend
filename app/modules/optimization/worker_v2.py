@@ -28,9 +28,10 @@ from .infrastructure.isolated_worker import IsolatedWorker
 from .infrastructure.parallel_lab import ParallelLab
 from .infrastructure.process_worker import ProcessWorker
 from .infrastructure.worker_profiles import ISOLATED_PROFILE, MAX_WORKER_SLOTS, PROCESS_PROFILE
-from .infrastructure.worker_jobs import (configure_isolated_capacity, configure_lab_capacity, enable_pilot,
+from .infrastructure.worker_jobs import (HEARTBEAT_LIMIT, configure_isolated_capacity, configure_lab_capacity, enable_pilot,
                                        execution_policy, require_pilot)
-from .infrastructure.worker_recovery import recover_abandoned_ff, recover_abandoned_v2
+from .infrastructure.worker_recovery import recover_abandoned_ff, recover_abandoned_v2, recover_joined_owner_v2
+from .infrastructure.worker_database import connection_lost, retry_connection
 from .presentation.comparison_queue_v2 import finish_waiting, queue_limits
 from .presentation.comparison_supervision_v2 import ComparisonV2Coordinator, SupervisedJob
 
@@ -43,6 +44,8 @@ def cpu_ms():
 
 
 class SeparatedComparisonWorker(ComparisonV2Coordinator):
+    retry_connection = staticmethod(retry_connection)
+
     def __init__(self, unit_of_work, *, pool, max_active=1, lab=None, isolated=None, **kwargs):
         super().__init__(unit_of_work, InProcessRunAdmission(), **kwargs)
         if max_active not in (0, 1) or lab is not None and isolated is not None:
@@ -128,6 +131,7 @@ class SeparatedComparisonWorker(ComparisonV2Coordinator):
         return DurableFFWork(scope, run.result.problem, tx.runs.residual_limits(identifier), claim, runner)
 
     def _start_claimed(self):
+        before_claim = monotonic()
         job = self._claim()
         if job is None:
             return
@@ -136,6 +140,7 @@ class SeparatedComparisonWorker(ComparisonV2Coordinator):
         if isinstance(job, DurableFFWork):
             self._launch_ff(job)
             return
+        job.ownership_checked = before_claim
         try:
             self._launch(job, observe=False)
         except BaseException:
@@ -146,18 +151,42 @@ class SeparatedComparisonWorker(ComparisonV2Coordinator):
     def _launch_ff(self, job):
         job.start(self.uow)
 
+    def _close(self, job):
+        if super()._close(job):
+            return True
+        with self.lock:
+            if job.thread is None or job.thread.is_alive():
+                return False
+            with self.uow() as tx:
+                current = recover_joined_owner_v2(tx, job.comparison.comparison_id, job.claim, job.runner.last_report)
+            if current is None:
+                return False
+            job.comparison = current
+            job.safe_to_retire = True
+            job.unsafe = False
+            job.lease.release()
+            job.closed.set()
+            return True
+
     def _observe_claim(self, job):
         standalone = isinstance(job, DurableFFWork)
         identifier = job.identifier if standalone else job.comparison.comparison_id
         if job.thread is not None and job.thread.is_alive():
+            before_heartbeat = monotonic()
             try:
                 with self.uow() as tx:
                     tx.session.execute(text("SET LOCAL lock_timeout = '250ms'"))
                     cancelled = tx.worker_jobs.heartbeat(identifier, job.claim)
+                if not standalone:
+                    job.ownership_checked = before_heartbeat
             except SnapshotConflict:
                 return  # The supervisor may be committing another result.
-            except (RunError, SQLAlchemyError):
-                job.cancel.set()
+            except (RunError, SQLAlchemyError) as error:
+                if (standalone or not connection_lost(error)
+                        or monotonic() - job.ownership_checked >= HEARTBEAT_LIMIT.total_seconds()):
+                    job.cancel.set()
+                # A transport error alone does not revoke V2 ownership.
+                # The first definitive ownership loss after reconnect does.
                 raise
             if cancelled:
                 job.cancel.set()

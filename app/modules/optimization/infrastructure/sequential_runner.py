@@ -235,6 +235,7 @@ class SequentialProcessRunner:
                 try:
                     if lifecycle: yield dict(scope=scope,kind="dispatching",data={})
                     launched = time.monotonic()  # The global clock still includes intent persistence.
+                    state["launch_attempted"] = True
                     process.start()
                     state.update(state="STARTING",dispatched=True,identity=process_identity(process.pid))
                     report["maximum_active_workers"] = max(report["maximum_active_workers"],int(process.is_alive()))
@@ -319,6 +320,9 @@ class SequentialProcessRunner:
                     closing = time.monotonic()
                     stop.set(); gate.set(); sending.close()
                     if monitor is not None: monitor.join(timeout=2)
+                    if state.get("launch_attempted") and process.pid is None:
+                        receiving.close()
+                        raise WorkersNotStopped("V2 spawn may have occurred without a traceable process identity")
                     if process.pid is not None:
                         owned_descendants.update(descendants(process.pid))
                         signal_owned(owned_descendants,signal.SIGTERM)

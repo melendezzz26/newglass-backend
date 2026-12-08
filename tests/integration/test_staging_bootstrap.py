@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from .postgres_support import BACKEND, _run, new_database, upgrade
 
 
-HEAD = "s2sec02a001"
+HEAD = "s2rec03a001"
 
 
 def test_single_integrated_head_and_complete_history():

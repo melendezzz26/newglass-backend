@@ -24,6 +24,18 @@ def process_scope():
     return f"{boot}:{Path('/proc/self/ns/pid').stat().st_ino}"
 
 
+def heroku_instance_identity():
+    """Useful only when dyno metadata was present when the attempt was recorded."""
+    names = ("HEROKU_APP_ID", "HEROKU_DYNO_ID", "HEROKU_RELEASE_VERSION")
+    app, dyno, release = (os.environ.get(name, "") for name in names)
+    try:
+        if not release.startswith("v") or not release[1:].isdigit():
+            return None
+        return {"app_id": str(UUID(app)), "dyno_id": str(UUID(dyno)), "release": release}
+    except ValueError:
+        return None
+
+
 def protect_against_parent_exit(expected):
     libc = ctypes.CDLL(None, use_errno=True)
     if libc.prctl(1, signal.SIGKILL, 0, 0, 0) != 0:  # PR_SET_PDEATHSIG

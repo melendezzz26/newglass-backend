@@ -7,6 +7,7 @@ import os
 import json
 from pathlib import Path
 import secrets
+import subprocess
 import tempfile
 import sys
 from datetime import datetime, timezone
@@ -133,6 +134,12 @@ def main():
         from tests.e2e_cancellation_worker import blocked_until_cancel
         from functools import partial
 
+        if os.environ.get("NEWGLASS_E2E_ISOLATED_DISTRIBUTED") == "1":
+            try:
+                return run_distributed(app, SessionLocal, root)
+            finally:
+                STATE.unlink(missing_ok=True)
+
         # This loopback fixture still tests the 2A visual protocol. The production
         # provider delegates calculation to the standalone service in 2B.1.
         legacy_visual = QueuedComparisonV2Coordinator(
@@ -158,6 +165,52 @@ def main():
             uvicorn.run(app, host="127.0.0.1", port=8017, log_level="warning")
         finally:
             STATE.unlink(missing_ok=True)
+
+
+def run_distributed(app, sessions, root):
+    from fastapi import HTTPException, Request
+    from app.modules.optimization.infrastructure.comparison_v2_uow import SqlComparisonPersistenceUnitOfWork
+    from app.modules.optimization.infrastructure.worker_jobs import enable_pilot
+
+    with SqlComparisonPersistenceUnitOfWork(sessions) as tx:
+        enable_pilot(tx)
+    worker = None
+    resume = root / "release-engine"
+
+    def local(request):
+        if request.client.host not in ("127.0.0.1", "::1"):
+            raise HTTPException(status_code=404)
+
+    @app.post("/__e2e__/distributed/{command}", include_in_schema=False)
+    def control(command: str, request: Request, hold_order: int | None = None):
+        nonlocal worker
+        local(request)
+        if command == "start" and worker is None:
+            args = ["-m", "app.modules.optimization.worker_v2"]
+            environment = dict(os.environ)
+            if hold_order:
+                args = ["-c", "from tests.e2e_cancellation_worker import run_gated_worker; run_gated_worker()"]
+                environment.update(QA_HOLD_ORDER=str(hold_order), QA_RESUME_ENGINE=str(resume), QA_HOLD_METHOD="FF")
+            worker = subprocess.Popen([sys.executable, *args], env=environment)
+        elif command == "resume" and worker is not None:
+            resume.touch()
+        elif command in ("closed", "open"):
+            os.environ["NEWGLASS_OPTIMIZATION_ADMISSIONS"] = command
+        else:
+            raise HTTPException(status_code=409)
+        return {"command": command}
+
+    try:
+        uvicorn.run(app, host="127.0.0.1", port=8017, log_level="warning")
+    finally:
+        if worker is not None:
+            worker.terminate()
+            try:
+                worker.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                worker.kill()
+                worker.wait(timeout=5)
+                raise RuntimeError("Distributed browser-test worker did not stop safely")
 
 
 if __name__ == "__main__":

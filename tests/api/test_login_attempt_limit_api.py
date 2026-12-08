@@ -126,6 +126,33 @@ def test_x_forwarded_for_sent_by_the_client_is_ignored(client, create_user, pass
     assert response.status_code == 429
 
 
+def test_heroku_uses_router_suffix_without_sharing_the_router_bucket(client, create_user, password, monkeypatch):
+    monkeypatch.setenv("NEWGLASS_LOGIN_IP_SOURCE", "heroku-common-router")
+    create_user(OTHER, "Operario")
+    for index in range(5):
+        response = login(client, f"Q7000030{index}", WRONG, headers={
+            "X-Forwarded-For": f"192.0.2.{10 + index}, 203.0.113.10",
+        })
+        assert response.status_code == (429 if index == 4 else 401)
+    assert login(client, OTHER, password, headers={
+        "X-Forwarded-For": "203.0.113.11, 203.0.113.10",
+    }).status_code == 429
+    assert login(client, OTHER, password, headers={
+        "X-Forwarded-For": "203.0.113.10, 203.0.113.11",
+    }).status_code == 200
+
+
+@pytest.mark.parametrize("headers", [
+    [],
+    [("X-Forwarded-For", "203.0.113.10,")],
+    [("X-Forwarded-For", "fe80::1%eth0")],
+    [("X-Forwarded-For", "203.0.113.10"), ("X-Forwarded-For", "203.0.113.11")],
+])
+def test_heroku_rejects_ambiguous_source_before_authentication(client, monkeypatch, headers):
+    monkeypatch.setenv("NEWGLASS_LOGIN_IP_SOURCE", "heroku-common-router")
+    assert login(client, OTHER, WRONG, headers=headers).status_code == 400
+
+
 def test_username_is_normalized_before_counting(client, env):
     variants = [EXISTING.lower(), f"  {EXISTING}  ", EXISTING, EXISTING.lower(), EXISTING]
     responses = [login(client, v, WRONG) for v in variants]

@@ -1,12 +1,14 @@
 """Two independent Uvicorn processes and competing real Linux workers on temporary PostgreSQL."""
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
 from functools import partial
 import os
 import signal
 import socket
 import subprocess
+from pathlib import Path
+import json
 import sys
 import time
 from uuid import uuid4
@@ -51,9 +53,9 @@ class Services:
         self.v1_resume = path / "resume-v1"
         self.v1_ready = path / "v1-ready"
 
-    def start(self, name, args, **environment):
+    def start(self, name, args, *, prefix=(), **environment):
         log = self.stack.enter_context((self.path / f"{name}.log").open("w", encoding="utf8"))
-        process = subprocess.Popen([sys.executable, *args], cwd=BACKEND, stdout=log, stderr=subprocess.STDOUT,
+        process = subprocess.Popen([*prefix, sys.executable, *args], cwd=BACKEND, stdout=log, stderr=subprocess.STDOUT,
                                    env={**self.environment, **environment, "PGAPPNAME": name})
         self.stack.callback(self.stop, process)
         return process
@@ -106,10 +108,10 @@ class Services:
         self.workers[process.pid] = process
         return process
 
-    def recovery_worker(self, name, phase):
+    def recovery_worker(self, name, phase, *, prefix=()):
         ready = self.path / f"{name}-ready"
         args = ["-c", "from tests.e2e_cancellation_worker import run_recovery_worker; run_recovery_worker()"]
-        process = self.start(name, args, QA_RECOVERY_READY=str(ready), QA_RESUME_ENGINE=str(self.path / f"{name}-resume"),
+        process = self.start(name, args, prefix=prefix, QA_RECOVERY_READY=str(ready), QA_RESUME_ENGINE=str(self.path / f"{name}-resume"),
                              QA_RECOVERY_PHASE=phase)
         wait_for(ready.exists, bool)
         return process
@@ -166,6 +168,127 @@ def cancellation(client, data, actor, current):
 def activate(data, *, mixed=False):
     with data.uow() as tx:
         return enable_pilot(tx, mixed=mixed)
+
+
+@contextmanager
+def cut_worker_database(data, worker_name):
+    database = data.engine.url.database
+    assert data.cluster.host == "127.0.0.1" and database.startswith("r1_") and database[3:].isalnum()
+    admin = create_engine(data.cluster, isolation_level="AUTOCOMMIT")
+    try:
+        with admin.connect() as control:
+            control.exec_driver_sql(f'ALTER DATABASE "{database}" WITH ALLOW_CONNECTIONS false')
+            cut_at = time.monotonic()
+            try:
+                control.execute(text("SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+                                     "WHERE datname = :database AND application_name = :worker_name"),
+                                {"database": database, "worker_name": worker_name})
+                yield cut_at
+            finally:
+                control.exec_driver_sql(f'ALTER DATABASE "{database}" WITH ALLOW_CONNECTIONS true')
+    finally:
+        admin.dispose()
+
+
+@pytest.mark.parametrize("phase", ["BEFORE", "DISPATCH", "STARTING", "BEFORE_RESULT", "CLOSE"])
+@pytest.mark.parametrize("duration", [2, 15])
+def test_database_outage_at_worker_boundary(worker_db, phase, duration):
+    data = worker_db
+    activate(data)
+    _, client = data.services.api("api-boundary")
+    identifier = accept(client, data, "A").json()["comparison_id"]
+    next_job = accept(client, data, "O").json()["comparison_id"]
+    worker = data.services.recovery_worker("boundary-worker", phase)
+    with cut_worker_database(data, "boundary-worker") as cut_at:
+        (data.services.path / "boundary-worker-resume").touch()
+        time.sleep(max(0, duration - (time.monotonic() - cut_at)))
+        assert worker.poll() is None
+    for actor, job_id in (("A", identifier), ("O", next_job)):
+        wait_for(lambda: queue_state(client, data, actor, job_id), lambda state: state == "TERMINAL")
+    with data.uow() as tx:
+        for job_id in (identifier, next_job):
+            job = tx.session.get(OptimizationWorkerJob, job_id)
+            attempt = tx.session.get(OptimizationWorkerAttempt, (job_id, 1))
+            assert (job.state, job.slot, job.generation) == ("TERMINAL", None, 1)
+            assert attempt.closed_at and attempt.closure
+            assert not tx.comparisons_v2.get(job_id).waiting
+        for job_id in (identifier, next_job):
+            comparison = tx.comparisons_v2.get(job_id)
+            assert comparison.supervisor_stopped and all(e.dispatch_state == "TERMINATED" for e in comparison.executions)
+        assert all(e.eligible for e in tx.comparisons_v2.get(next_job).executions)
+    assert inventory(data) == (1, 0, 0)
+
+
+def test_attested_container_recovery_preserves_completed_results(worker_db, tmp_path):
+    from app.models import OptimizationStockProtection
+    from app.modules.optimization.infrastructure.recovery_authorization import (
+        attempt_fingerprint, close_authorized_attempt,
+    )
+
+    data = worker_db
+    prefix = ("unshare", "--user", "--map-root-user", "--pid", "--fork", "--mount-proc", "--kill-child")
+    probe = subprocess.run([*prefix, sys.executable, "-c", "import os; assert os.getpid() == 1"],
+                           capture_output=True, check=False)
+    assert probe.returncode == 0, probe.stderr.decode()
+    activate(data)
+    _, client = data.services.api("api-namespace")
+    identifier = accept(client, data, "A").json()["comparison_id"]
+    previous = data.services.recovery_worker("worker-namespace", "STARTING", prefix=prefix)
+    with data.uow() as tx:
+        original = tx.comparisons_v2.get(identifier)
+        attempt = tx.session.get(OptimizationWorkerAttempt, (identifier, 1))
+        assert attempt.owner_identity["pid"] == 1 and attempt.owner_scope != process_scope()
+        fingerprint = attempt_fingerprint(attempt)
+        token = WorkerClaim(attempt.owner_token, attempt.generation)
+        assert [e.dispatch_state for e in original.executions] == ["TERMINATED"] * 2 + ["STARTING"] + ["QUEUED"] * 3
+        assert original.runtime["workers"][str(original.executions[2].execution_id)] is None
+    # Killing the namespace init is different from killing a worker name or
+    # expiring a heartbeat. The kernel kills all processes in that namespace.
+    children = Path(f"/proc/{previous.pid}/task/{previous.pid}/children").read_text().split()
+    assert len(children) == 1
+    os.kill(int(children[0]), signal.SIGKILL)
+    assert previous.wait(timeout=10) != 0
+    terminated_at = datetime.now(timezone.utc)
+    replacement = data.services.worker("worker-replacement")
+    def durable_state():
+        with data.sessions() as db:
+            return db.get(OptimizationWorkerJob, identifier).state
+
+    wait_for(durable_state, lambda state: state == "RECOVERY_BLOCKED")
+    assert replacement.poll() is None
+
+    statement = tmp_path / "closure.json"
+    key, public, sig = (tmp_path / name for name in ("signer.pem", "public.pem", "proof.sig"))
+    subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", key], check=True)
+    subprocess.run(["openssl", "pkey", "-in", key, "-pubout", "-out", public], check=True)
+    evidence = dict(version=1, comparison_id=identifier, generation=1, attempt_sha256=fingerprint,
+                    terminated_at=terminated_at.isoformat(), issued_at=datetime.now(timezone.utc).isoformat(),
+                    authority_ref="local-namespace-termination", authorization_ref="disposable-fixture",
+                    operator="laboratory", reason="controlled SIGKILL of namespace init",
+                    boundary="ENTIRE_PROCESS_CONTAINER", source="LINUX_PID_NAMESPACE")
+    statement.write_text(json.dumps(evidence))
+    subprocess.run(["openssl", "pkeyutl", "-sign", "-inkey", key, "-rawin", "-in", statement,
+                    "-out", sig], check=True)
+    with pytest.raises(ValueError):
+        close_authorized_attempt(data.uow, statement.read_bytes() + b" ", sig.read_bytes(), public)
+    assert close_authorized_attempt(data.uow, statement.read_bytes(), sig.read_bytes(), public) == "closed"
+    assert close_authorized_attempt(data.uow, statement.read_bytes(), sig.read_bytes(), public) == "already_closed"
+    with data.uow() as tx:
+        closed = tx.comparisons_v2.get(identifier)
+        attempt = tx.session.get(OptimizationWorkerAttempt, (identifier, 1))
+        job = tx.session.get(OptimizationWorkerJob, identifier)
+        assert job.slot is None and job.generation == 1 and job.state == "TERMINAL"
+        assert attempt.closed_at and attempt.closure == "ATTESTED_CONTAINER"
+        assert attempt.recovery_evidence["attempt_sha256"] == fingerprint
+        assert closed.executions[:2] == original.executions[:2] and all(e.eligible for e in closed.executions[:2])
+        assert all(e.diagnostic.termination_reason == "WORKER_STOPPED" for e in closed.executions[2:])
+        assert not tx.session.scalar(select(func.count()).select_from(OptimizationStockProtection)
+                                     .where(OptimizationStockProtection.job_id == identifier))
+        assert tx.session.get(Pedido, data.orders["A"]).estado == "OPTIMIZADO"
+    with pytest.raises(RunError):
+        with data.uow() as tx:
+            tx.comparisons_v2.require_supervisor(identifier, token)
+    assert inventory(data) == (1, 0, 0)
 
 
 def test_two_apis_two_reclaimers_and_api_restart_do_not_interrupt_calculation(worker_db):
@@ -356,7 +479,8 @@ def test_durable_active_and_waiting_cancellation_permission_revocation(worker_db
                                            RolPermiso.id_permiso == data.codes["optimization.execute"]))
     data.services.worker("worker-cancel", hold=data.orders["A"])
     current = wait_running(client, data, "A", first)
-    response = cancellation(client, data, "A", current)
+    assert cancellation(client, data, "A", {**current, "version": current["version"] + 1}).status_code == 409
+    response = cancellation(client, data, "A", {**current, "version": current["version"] - 1})
     assert response.status_code == 202 and response.json()["cancel_state"] == "REQUESTED"
     wait_for(lambda: queue_state(client, data, "A", first), lambda status: status == "TERMINAL")
     assert summary(client, data, "A", first)["cancellation_status"] == "CANCELLED"
@@ -366,7 +490,8 @@ def test_durable_active_and_waiting_cancellation_permission_revocation(worker_db
     assert inventory(data) == (1, 0, 0)
 
 
-def test_temporary_database_outage_never_reassigns_a_live_job(worker_db):
+@pytest.mark.parametrize("duration", [1, 2, 5, 10, 15, 30])
+def test_temporary_database_outage_never_reassigns_a_live_job(worker_db, duration):
     data = worker_db
     activate(data)
     _, client = data.services.api("api-outage")
@@ -380,21 +505,35 @@ def test_temporary_database_outage_never_reassigns_a_live_job(worker_db):
         with admin.connect() as control:
             assert database.startswith("r1_") and database[3:].isalnum()
             control.exec_driver_sql(f'ALTER DATABASE "{database}" WITH ALLOW_CONNECTIONS false')
+            cut_at = time.monotonic()
             try:
                 control.execute(text("SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
                                      "WHERE datname = :database AND application_name = 'worker-outage'"),
                                 {"database": database})
                 wait_for(lambda: data.services.read_log("worker-outage"),
                          lambda log: "worker_v2_deferred reason=OperationalError" in log, seconds=6)
+                time.sleep(max(0, duration - (time.monotonic() - cut_at)))
                 assert worker.poll() is None
             finally:
                 control.exec_driver_sql(f'ALTER DATABASE "{database}" WITH ALLOW_CONNECTIONS true')
     finally:
         admin.dispose()
+    data.services.resume_file.touch()
     assert running["terminal"] is False
     wait_for(lambda: queue_state(client, data, "A", first), lambda state: state == "TERMINAL")
     wait_for(lambda: queue_state(client, data, "O", second), lambda state: state == "TERMINAL")
+    finished = summary(client, data, "A", first)
+    if duration <= 5:
+        assert all(e["complete"] for e in finished["executions"])
+    if duration >= 15:
+        assert not all(e["complete"] for e in finished["executions"])
     assert all(e["complete"] for e in summary(client, data, "O", second)["executions"])
+    with data.uow() as tx:
+        for identifier in (first, second):
+            job = tx.session.get(OptimizationWorkerJob, identifier)
+            attempt = tx.session.get(OptimizationWorkerAttempt, (identifier, 1))
+            assert (job.state, job.generation, job.slot) == ("TERMINAL", 1, None)
+            assert attempt.closed_at and attempt.closure
     assert inventory(data) == (1, 0, 0)
 
 

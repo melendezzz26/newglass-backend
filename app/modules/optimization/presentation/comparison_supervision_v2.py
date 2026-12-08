@@ -179,7 +179,8 @@ class ComparisonV2Coordinator:
         def work():
             job.mark("supervisor_started")
             try:
-                CalculateComparisonV2(self.uow, job.runner).execute(identifier, job.claim,
+                CalculateComparisonV2(self.uow, job.runner,
+                    retry_connection=getattr(self, "retry_connection", None)).execute(identifier, job.claim,
                     cancel=job.cancel, observer=job.accept if observe else None)
             except Exception as error:
                 job.error_type = type(error).__name__

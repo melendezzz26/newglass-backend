@@ -1,7 +1,9 @@
 """Dependencias de FastAPI: conectan las rutas con los casos de uso."""
 import jwt
+import os
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
+from ipaddress import IPv6Address, ip_address
 from typing import Annotated
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -77,14 +79,25 @@ def get_clock() -> Callable[[], datetime]:
 
 
 def get_client_ip(request: Request) -> str | None:
-    """IP del cliente tal como la entrega Uvicorn (D-07 de SPEC-EN-SEC-001).
+    """Select the login source at the configured ingress boundary."""
+    if os.getenv("NEWGLASS_LOGIN_IP_SOURCE") != "heroku-common-router":
+        return request.client.host if request.client else None
 
-    Detrás del router de Heroku, Uvicorn solo la toma de X-Forwarded-For si
-    la conexión viene de una IP en FORWARDED_ALLOW_IPS (o --forwarded-allow-ips).
-    La aplicación no lee cabeceras de proxy por su cuenta: así un cliente no
-    puede elegir su IP enviando X-Forwarded-For.
-    """
-    return request.client.host if request.client else None
+    # Common Runtime firewalls the dyno port. Its router appends the peer it
+    # observed to the right of X-Forwarded-For. Only that last value is used.
+    # Reject ambiguous lines instead of allowing a request to skip IP limits.
+    forwarded = request.headers.getlist("x-forwarded-for")
+    if len(forwarded) == 1:
+        candidate = forwarded[0].rsplit(",", 1)[-1].strip()
+        try:
+            address = ip_address(candidate)
+            if not isinstance(address, IPv6Address):
+                return str(address)
+            if address.scope_id is None:
+                return str(address.ipv4_mapped or address)
+        except ValueError:
+            pass
+    raise HTTPException(status.HTTP_400_BAD_REQUEST, "No se pudo validar el origen de la solicitud.")
 
 
 FORBIDDEN_MESSAGE = "No tienes permiso para realizar esta acción."

@@ -446,6 +446,8 @@ class OptimizationWorkerAttempt(Base):
     worker_identity: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closure: Mapped[str | None] = mapped_column(String(32))
+    platform_identity: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    recovery_evidence: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class OptimizationProgressStream(Base):

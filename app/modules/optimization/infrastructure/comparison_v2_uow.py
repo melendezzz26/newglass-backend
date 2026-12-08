@@ -312,7 +312,7 @@ class SqlComparisonV2Repository:
             raise RunError("COMPARISON_PROFILE_MISMATCH", "El recurso pertenece a otro perfil de optimización.")
         return self.get(identifier)
 
-    def request_cancellation(self, identifier, actor_id, key, expected_version):
+    def request_cancellation(self, identifier, actor_id, key, expected_version, *, distributed=False):
         """Atomically persist a cancellation intention; does NOT stop or retire workers.
 
         This is an internal repository primitive, not a public cancellation endpoint.
@@ -332,14 +332,19 @@ class SqlComparisonV2Repository:
             return current
         if current.terminal or current.released or current.confirmation is not None:
             raise RunError("STATE_CONFLICT", "La comparación ya no admite cancelación.")
-        if current.version != expected_version:
+        jobs = WorkerJobs(self.session)
+        # Distributed execution advances this version for dispatch and results.
+        # The immutable comparison ID still identifies the user's active job.
+        # Waiting, blocked and legacy work retain the strict version check.
+        active_distributed = (distributed and current.queue_version == 1 and not current.waiting
+                              and jobs.status(identifier) == "RUNNING")
+        if current.version != expected_version and not (active_distributed and expected_version < current.version):
             raise RunError("STATE_CONFLICT", "La versión del trabajo cambió.")
         row.comparison_snapshot = {**row.comparison_snapshot, "cancellation": {
             "requested_at": now().isoformat(), "requested_by": actor_id, "request_key": key,
             "status": "REQUESTED"}}
         row.comparison_version += 1
         self.session.flush()
-        jobs = WorkerJobs(self.session)
         if jobs.status(identifier) is not None:
             jobs.progress.append(identifier, "CANCELLATION_REQUESTED")
         return self.get(identifier)

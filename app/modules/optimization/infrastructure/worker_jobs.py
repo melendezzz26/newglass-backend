@@ -12,7 +12,7 @@ from app.models import OptimizationWorkerSlot as Slot
 from ..application.admission import OptimizerBusy
 from ..application.errors import RunError
 from ..application.supervision_contracts import identity
-from .process_lifecycle import process_identity, process_scope
+from .process_lifecycle import heroku_instance_identity, process_identity, process_scope
 from .progress import ProgressJournal
 from .stock_protection import protect_stock, release_stock
 from .worker_profiles import FIXED_LANE_PROFILES, ISOLATED_PROFILE, MAX_WORKER_SLOTS, PROCESS_PROFILE
@@ -140,10 +140,12 @@ class WorkerJobs:
             return "RECOVERY_BLOCKED"
         return job.state
 
-    def block_stale(self):
-        blocked = self.session.execute(update(Job).where(Job.state == "RUNNING",
-            Job.heartbeat_at <= func.clock_timestamp() - HEARTBEAT_LIMIT).values(state="RECOVERY_BLOCKED")
-            .returning(Job.comparison_id, Job.kind))
+    def block_stale(self, identifier=None):
+        query = update(Job).where(Job.state == "RUNNING",
+                                 Job.heartbeat_at <= func.clock_timestamp() - HEARTBEAT_LIMIT)
+        if identifier is not None:
+            query = query.where(Job.comparison_id == identifier)
+        blocked = self.session.execute(query.values(state="RECOVERY_BLOCKED").returning(Job.comparison_id, Job.kind))
         for identifier, kind in blocked:
             if kind in ("FF", "V2"):
                 self.progress.append(identifier, "RECOVERY_BLOCKED")
@@ -196,7 +198,8 @@ class WorkerJobs:
         if identity is None:
             raise RunError("RECOVERY_BLOCKED", "No se pudo acreditar la identidad Linux del propietario.")
         self.session.add(Attempt(comparison_id=identifier, generation=claim.generation, owner_token=claim.token,
-                                 owner_identity=identity, owner_scope=process_scope(), started_at=timestamp))
+                                 owner_identity=identity, owner_scope=process_scope(), started_at=timestamp,
+                                 platform_identity=heroku_instance_identity()))
 
     def claim(self, job, token, slot):
         if job.state != "WAITING":

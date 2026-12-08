@@ -69,7 +69,8 @@ class SeparatedComparisonApi(ComparisonV2Coordinator):
             if (not waiting and not current.terminal and current.cancellation is None
                     and tx.worker_jobs.status(identifier) not in ("RUNNING", "RECOVERY_BLOCKED")):
                 raise RunError("RECOVERY_BLOCKED", "No se puede acreditar el propietario activo para cancelar.")
-            current = tx.comparisons_v2.request_cancellation(identifier, actor_id, key, expected_version)
+            current = tx.comparisons_v2.request_cancellation(identifier, actor_id, key, expected_version,
+                                                            distributed=True)
             return finish_waiting(tx, current, "CANCELLED") if waiting else current
 
 
