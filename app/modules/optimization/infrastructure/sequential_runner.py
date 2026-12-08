@@ -133,15 +133,15 @@ class SequentialProcessRunner:
                 self._active.release()
 
     def _events(self, scopes, problem, minimums, *, cancel=None, observed=True, retain_observations=True,
-                lifecycle=False, standalone=False):
+                lifecycle=False, standalone=False, require_spawn_identity=False):
         scopes = tuple(scopes)
         methods = ("FF",) if standalone else METHODS_V2
         if (any(not isinstance(s, ExecutionScope) for s in scopes)
             or tuple(s.method for s in scopes) != methods or len({s.comparison_id for s in scopes}) != 1
             or len({s.execution_id for s in scopes}) != len(methods)):
             raise ValueError("Runner requires the owned execution scope in method order")
-        if type(observed) is not bool or type(retain_observations) is not bool or type(lifecycle) is not bool:
-            raise ValueError("Observation flag must be explicit boolean")
+        if any(type(value) is not bool for value in (observed, retain_observations, lifecycle, require_spawn_identity)):
+            raise ValueError("Runner flags must be explicit booleans")
         self.preflight()
         budget = self.policy.budget if standalone else self.policy.for_problem(problem)
         context = mp.get_context("spawn")
@@ -320,7 +320,7 @@ class SequentialProcessRunner:
                     closing = time.monotonic()
                     stop.set(); gate.set(); sending.close()
                     if monitor is not None: monitor.join(timeout=2)
-                    if state.get("launch_attempted") and process.pid is None:
+                    if require_spawn_identity and state.get("launch_attempted") and process.pid is None:
                         receiving.close()
                         raise WorkersNotStopped("V2 spawn may have occurred without a traceable process identity")
                     if process.pid is not None:

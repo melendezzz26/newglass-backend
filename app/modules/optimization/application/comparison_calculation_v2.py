@@ -38,8 +38,9 @@ class CalculateComparisonV2:
         _, current = self._transaction(lambda tx: tx.comparisons_v2.require_supervisor(comparison_id, token))
         scopes = tuple(ExecutionScope(comparison_id=comparison_id,execution_id=e.execution_id,method=e.method)
                        for e in current.executions)
+        spawn_options = {"require_spawn_identity": True} if self.retry_connection else {}
         stream = self.runner.events(scopes,current.problem,(current.minimum_width_mm,current.minimum_height_mm),
-            cancel=cancel,retain_observations=False,lifecycle=True)
+            cancel=cancel,retain_observations=False,lifecycle=True, **spawn_options)
         try:
             for packet in stream:
                 scope, kind, data = packet["scope"],packet["kind"],packet["data"]

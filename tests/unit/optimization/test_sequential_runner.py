@@ -14,6 +14,7 @@ import pytest
 from app.modules.optimization.application.comparison_limits import ComparisonBudget, MIB
 from app.modules.optimization.application.comparison_catalog import METHODS_V2
 from app.modules.optimization.application.engine_execution import ExecutionScope
+from app.modules.optimization.application.errors import WorkersNotStopped
 from app.modules.optimization.application.sequential_policy import SequentialPolicy, ObservationRetention
 from app.modules.optimization.infrastructure import sequential_runner as runner
 from app.modules.optimization.infrastructure.sequential_worker import calculation_worker_v2
@@ -26,6 +27,19 @@ ROOT = Path(__file__).resolve().parents[3]
 def inputs():
     frozen = json.loads((ROOT/'docs/evidence/sprint-02/TA-043/B03/adapter-validation.json').read_text())["problem"]
     return tuple(ExecutionScope(comparison_id=43, execution_id=4301+i, method=m) for i,m in enumerate(METHODS_V2)), decode_problem(frozen), (Decimal(1),Decimal(1))
+
+
+def test_distributed_dispatch_does_not_claim_join_without_process_identity(monkeypatch):
+    from multiprocessing.context import SpawnProcess
+
+    def fail_start(_process):
+        raise OSError("uncertain spawn result")
+
+    monkeypatch.setattr(SpawnProcess, "start", fail_start)
+    calculation = runner.SequentialProcessRunner()
+    with pytest.raises(WorkersNotStopped):
+        list(calculation.events(*inputs(), lifecycle=True, require_spawn_identity=True))
+    assert calculation.last_report["all_workers_stopped"] is False
 
 
 def never_ready(*args):
