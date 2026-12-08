@@ -111,6 +111,11 @@ def run_recovery_worker():
         def __init__(self, *args, **kwargs):
             super().__init__(*args, runner_factory=GatedRunner, **kwargs)
 
+        def _claim(self):
+            if phase == "PRECLAIM":
+                recovery_barrier()
+            return super()._claim()
+
         def _launch(self, *args, **kwargs):
             if os.environ["QA_RECOVERY_PHASE"] == "BEFORE":
                 recovery_barrier()  # Claim committed. No spawn intent yet.

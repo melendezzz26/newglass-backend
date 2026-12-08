@@ -1,9 +1,30 @@
 """Bounded reconnects for transactions whose replay checks durable state."""
 from time import monotonic, sleep
+from threading import Event, Lock
 
 from sqlalchemy.exc import OperationalError
 
+from ..application.errors import WorkerDatabaseOffline
 from .worker_jobs import HEARTBEAT_LIMIT
+
+
+class LeaseCancellation(Event):
+    """A calculator can stop on expiry even if the heartbeat thread is in I/O."""
+
+    def __init__(self, checked_at):
+        super().__init__()
+        self._renewal = Lock()
+        self.renew(checked_at)
+
+    def renew(self, checked_at):
+        with self._renewal:
+            self._deadline = checked_at + HEARTBEAT_LIMIT.total_seconds()
+
+    def is_set(self):
+        with self._renewal:
+            if monotonic() >= self._deadline:
+                self.set()  # Later communication cannot thaw a stopped calculation.
+            return super().is_set()
 
 
 def connection_lost(error):
@@ -24,6 +45,8 @@ def retry_connection(operation):
             return operation()
         except OperationalError as error:
             remaining = deadline - monotonic()
-            if not connection_lost(error) or remaining <= 0:
+            if not connection_lost(error):
                 raise
+            if remaining <= 0:
+                raise WorkerDatabaseOffline() from error
             sleep(min(.25, remaining))

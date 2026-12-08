@@ -190,6 +190,26 @@ def cut_worker_database(data, worker_name):
         admin.dispose()
 
 
+def test_database_outage_before_first_claim(worker_db):
+    data = worker_db
+    activate(data)
+    _, client = data.services.api("api-before-claim")
+    identifier = accept(client, data, "A").json()["comparison_id"]
+    worker = data.services.recovery_worker("before-claim-worker", "PRECLAIM")
+    with cut_worker_database(data, "before-claim-worker") as cut_at:
+        (data.services.path / "before-claim-worker-resume").touch()
+        time.sleep(max(0, 2 - (time.monotonic() - cut_at)))
+        assert worker.poll() is None
+    wait_for(lambda: queue_state(client, data, "A", identifier), lambda state: state == "TERMINAL")
+    with data.uow() as tx:
+        job = tx.session.get(OptimizationWorkerJob, identifier)
+        attempt = tx.session.get(OptimizationWorkerAttempt, (identifier, 1))
+        assert (job.state, job.slot, job.generation) == ("TERMINAL", None, 1)
+        assert attempt.closed_at and attempt.closure == "JOINED"
+        assert all(execution.eligible for execution in tx.comparisons_v2.get(identifier).executions)
+    assert inventory(data) == (1, 0, 0)
+
+
 @pytest.mark.parametrize("phase", ["BEFORE", "DISPATCH", "STARTING", "BEFORE_RESULT", "CLOSE"])
 @pytest.mark.parametrize("duration", [2, 15])
 def test_database_outage_at_worker_boundary(worker_db, phase, duration):

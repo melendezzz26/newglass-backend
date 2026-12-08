@@ -31,6 +31,10 @@ class ResultSaveFailed(Exception):
     pass
 
 
+class WorkerDatabaseOffline(RuntimeError):
+    """The worker exhausted its bounded reconnect window."""
+
+
 class ExecutionInterrupted(Exception):
     pass
 

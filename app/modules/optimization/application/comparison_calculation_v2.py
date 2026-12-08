@@ -5,7 +5,7 @@ import logging
 from .comparison_contracts import ComparisonSignal
 from .comparison_v2_contracts import ExecutionDiagnostic, ExecutionPayloadV2
 from .engine_execution import ExecutionScope
-from .errors import WorkersNotStopped
+from .errors import WorkerDatabaseOffline, WorkersNotStopped
 
 logger = logging.getLogger(__name__)
 
@@ -64,9 +64,9 @@ class CalculateComparisonV2:
 
                     try:
                         saved = self._transaction(record_result)
+                    except WorkerDatabaseOffline:
+                        raise  # The distributed worker will close after a verified join.
                     except Exception:
-                        if self.retry_connection:
-                            raise  # Distributed closure handles unresolved methods after a verified join.
                         logger.exception("V2 execution save failed; preserving other methods")
                         with self.unit_of_work() as tx:
                             _, fresh = tx.comparisons_v2.require_supervisor(comparison_id,token)
