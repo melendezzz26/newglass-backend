@@ -18,7 +18,8 @@ def test_single_integrated_head_and_complete_history():
     scripts = ScriptDirectory.from_config(config)
     assert scripts.get_heads() == [HEAD]
     chain = list(scripts.walk_revisions())
-    assert len(chain) == 23
+    assert len(chain) == 24
+    assert chain[0].down_revision == "s2sec02a001"
     assert chain[0].down_revision == "s2conc01a500"
     assert chain[1].down_revision == "s2conc01b400"
     assert chain[-1].down_revision is None
