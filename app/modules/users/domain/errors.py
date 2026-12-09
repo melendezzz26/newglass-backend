@@ -31,3 +31,11 @@ class UnknownPermissionError(Exception):
 
 class ProtectedPermissionError(Exception):
     """Se intentó quitar al Administrador un permiso protegido (RN-05, 409)."""
+
+
+class AdministratorRoleForbiddenError(Exception):
+    """NG-23: crear o promover Administradores exige el permiso users.admins (403)."""
+
+
+class LastAdministratorError(Exception):
+    """NG-23: la operación dejaría el sistema sin ningún Administrador activo (409)."""

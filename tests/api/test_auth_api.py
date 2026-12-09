@@ -78,7 +78,8 @@ def test_login_response_never_exposes_private_data(client, users, password, pass
 def test_token_contains_only_the_expected_claims(client, users, password):
     token = token_for(client, WAREHOUSE, password)
     payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-    assert set(payload) == {"sub", "username", "rol", "exp"}
+    # NG-22: "iat" and the session version "sv" are not personal data.
+    assert set(payload) == {"sub", "username", "rol", "exp", "iat", "sv"}
     assert payload["sub"] == str(users[WAREHOUSE])
     assert payload["rol"] == "Almacenero"
 
@@ -292,3 +293,39 @@ def test_cors_does_not_allow_other_origins(client):
         headers={"Origin": "https://otro-sitio.example", "Access-Control-Request-Method": "POST"},
     )
     assert "access-control-allow-origin" not in response.headers
+
+
+# --- NG-22: sesiones revocables (claim sv) ---
+
+def test_logout_all_revokes_every_token_of_the_account(client, users, password):
+    first = token_for(client, OPERATOR, password)
+    second = token_for(client, OPERATOR, password)
+
+    assert client.post("/api/auth/logout-all", headers=bearer(first)).status_code == 204
+    assert client.get("/api/auth/me", headers=bearer(first)).status_code == 401
+    assert client.get("/api/auth/me", headers=bearer(second)).status_code == 401
+
+    fresh = token_for(client, OPERATOR, password)
+    assert client.get("/api/auth/me", headers=bearer(fresh)).status_code == 200
+
+
+def test_logout_all_does_not_touch_other_accounts(client, users, password):
+    operator = token_for(client, OPERATOR, password)
+    warehouse = token_for(client, WAREHOUSE, password)
+
+    assert client.post("/api/auth/logout-all", headers=bearer(operator)).status_code == 204
+    assert client.get("/api/auth/me", headers=bearer(warehouse)).status_code == 200
+
+
+def test_token_with_an_old_session_version_is_rejected(client, users, password, db_session):
+    token = token_for(client, OPERATOR, password)
+    db_session.execute(update(Usuario).where(Usuario.usuario == OPERATOR).values(sesion_version=Usuario.sesion_version + 1))
+    db_session.commit()
+
+    response = client.get("/api/auth/me", headers=bearer(token))
+    assert response.status_code == 401
+    assert response.json() == {"detail": "La cuenta no existe o está desactivada."}
+
+
+def test_logout_all_requires_a_session(client):
+    assert client.post("/api/auth/logout-all").status_code == 401

@@ -364,3 +364,20 @@ def test_frontend_origin_may_send_patch_requests(client):
     )
     assert response.status_code == 200
     assert "PATCH" in response.headers["access-control-allow-methods"]
+
+
+# --- NG-23: users.admins decide quién puede crear o asignar Administradores ---
+
+def test_without_users_admins_the_api_refuses_administrator_accounts(client, admin, users, session_factory):
+    from sqlalchemy import delete
+    from app.models import Permiso, RolPermiso
+    with session_factory() as session:
+        permission_id = session.scalar(select(Permiso.id_permiso).where(Permiso.codigo == "users.admins"))
+        session.execute(delete(RolPermiso).where(RolPermiso.id_permiso == permission_id))
+        session.commit()
+    before = count_users(session_factory)
+
+    assert create(client, admin, id_rol=1).status_code == 403
+    assert count_users(session_factory) == before
+    assert client.patch(f"/api/users/{users[OPERATOR]}", json={"id_rol": 1}, headers=admin).status_code == 403
+    assert create(client, admin).status_code == 201

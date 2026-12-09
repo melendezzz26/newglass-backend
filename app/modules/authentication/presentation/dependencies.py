@@ -1,4 +1,7 @@
 """Dependencias de FastAPI: conectan las rutas con los casos de uso."""
+import ipaddress
+import os
+
 import jwt
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
@@ -76,14 +79,35 @@ def get_clock() -> Callable[[], datetime]:
     return lambda: datetime.now(timezone.utc)
 
 
-def get_client_ip(request: Request) -> str | None:
-    """IP del cliente tal como la entrega Uvicorn (D-07 de SPEC-EN-SEC-001).
+def trusted_proxy_hops() -> int:
+    """Número de proxies propios delante de la API (Heroku: 1, el router)."""
+    raw = os.getenv("TRUSTED_PROXY_HOPS", "0").strip() or "0"
+    if not raw.isdigit() or int(raw) > 5:
+        raise RuntimeError("TRUSTED_PROXY_HOPS debe ser un entero entre 0 y 5.")
+    return int(raw)
 
-    Detrás del router de Heroku, Uvicorn solo la toma de X-Forwarded-For si
-    la conexión viene de una IP en FORWARDED_ALLOW_IPS (o --forwarded-allow-ips).
-    La aplicación no lee cabeceras de proxy por su cuenta: así un cliente no
-    puede elegir su IP enviando X-Forwarded-For.
+
+def get_client_ip(request: Request) -> str | None:
+    """IP real del cliente para el límite de intentos (NG-10, D-07 de SPEC-EN-SEC-001).
+
+    Con TRUSTED_PROXY_HOPS=0 (por defecto) se usa la IP de la conexión y se
+    ignora X-Forwarded-For. Detrás de Heroku (TRUSTED_PROXY_HOPS=1) todas las
+    conexiones llegan desde el router, así que esa IP sería la misma para todos
+    y cinco fallos de cualquiera bloquearían a todos. El router AÑADE al final
+    de X-Forwarded-For la IP que se conectó a él: se toma el elemento que está
+    ``hops`` posiciones desde el final. Lo que el cliente escriba a la
+    izquierda no se usa, así que no puede elegir su IP.
     """
+    hops = trusted_proxy_hops()
+    if hops:
+        chain = [item.strip() for item in ",".join(request.headers.getlist("x-forwarded-for")).split(",")
+                 if item.strip()]
+        if len(chain) >= hops:
+            candidate = chain[-hops]
+            try:
+                return str(ipaddress.ip_address(candidate))
+            except ValueError:
+                pass
     return request.client.host if request.client else None
 
 
@@ -115,7 +139,7 @@ def get_current_user(
         raise _unauthorized("Sesión no válida. Inicia sesión otra vez.")
 
     try:
-        return get_active_user(int(payload["sub"]), user_reader=user_reader)
+        return get_active_user(int(payload["sub"]), user_reader=user_reader, session_version=payload["sv"])
     except SessionNotValidError:
         raise _unauthorized("La cuenta no existe o está desactivada.")
 
