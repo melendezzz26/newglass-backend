@@ -18,6 +18,7 @@ from app.modules.orders.presentation.router import router as orders_router
 from app.modules.clients.presentation.router import router as clients_router
 from app.modules.optimization.presentation.admission_gate import OptimizationAdmissionGate
 from app.modules.optimization.presentation.router import router as optimization_router
+from app.modules.events.presentation.router import router as events_router
 
 @asynccontextmanager
 async def lifespan(app):
@@ -73,6 +74,8 @@ app.include_router(orders_router)
 # Rutas de consulta y alta de clientes (HU-012 T02)
 app.include_router(clients_router)
 app.include_router(optimization_router)
+# Notificaciones del servidor (SSE): sustituyen el sondeo de pedidos cada 15 s.
+app.include_router(events_router)
 app.include_router(health_router)
 
 

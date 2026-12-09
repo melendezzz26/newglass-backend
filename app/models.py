@@ -18,6 +18,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     BigInteger,
+    Identity,
     event,
     func,
     text,
@@ -776,6 +777,21 @@ class AuditoriaOperacion(Base):
         ForeignKey("usuarios.id_usuario", name="fk_auditoria_operaciones_usuario"), nullable=True)
     estado_anterior: Mapped[str] = mapped_column(String(30), nullable=False)
     detalle: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'"))
+    fecha: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class EventoSistema(Base):
+    """Bandeja de eventos para GET /api/events (SSE). La llenan disparadores de PostgreSQL."""
+    __tablename__ = "eventos_sistema"
+    __table_args__ = (
+        CheckConstraint("canal IN ('pedido', 'comparacion', 'inventario')", name="ck_eventos_sistema_canal"),
+        Index("ix_eventos_sistema_fecha", "fecha"),
+    )
+
+    id_evento: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), Identity(always=False),
+                                           primary_key=True)
+    canal: Mapped[str] = mapped_column(String(20), nullable=False)
+    datos: Mapped[dict] = mapped_column(JSONB, nullable=False)
     fecha: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 

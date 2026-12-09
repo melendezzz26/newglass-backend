@@ -7,6 +7,11 @@
   editar una plancha o un retazo deje rastro en el historial.
 - Permisos optimization.supervise y users.admins, solo para el Administrador.
 - 16 índices sobre claves foráneas y 2 índices parciales del camino del worker.
+- eventos_sistema + disparadores: cada alta o cambio de pedido, cambio de
+  estado de una optimización o cambio de inventario deja un evento y un
+  pg_notify('newglass_eventos'). Alimenta GET /api/events (Server-Sent
+  Events), que sustituye el sondeo de pedidos cada 15 s. Los disparadores
+  cubren todas las rutas de escritura, incluido el worker.
 - RLS activado en todas las tablas de public y sin privilegios para anon y
   authenticated (defensa en profundidad en Supabase; el backend es dueño de las
   tablas y no se ve afectado).
@@ -50,6 +55,69 @@ PERMISSIONS = (
     ("optimization.supervise", "optimization",
      "Supervisar y liberar trabajos de optimización de otros usuarios, con motivo"),
     ("users.admins", "users", "Crear cuentas de Administrador o asignar ese rol"),
+)
+
+
+EVENT_FUNCTIONS = r"""
+CREATE OR REPLACE FUNCTION newglass_registrar_evento(p_canal text, p_datos jsonb) RETURNS void
+LANGUAGE plpgsql AS $$
+DECLARE nuevo bigint;
+BEGIN
+    INSERT INTO eventos_sistema (canal, datos) VALUES (p_canal, p_datos) RETURNING id_evento INTO nuevo;
+    -- Se entrega al confirmar la transacción; si se revierte, nadie lo recibe.
+    PERFORM pg_notify('newglass_eventos', json_build_object('id', nuevo, 'canal', p_canal, 'datos', p_datos)::text);
+END $$;
+
+CREATE OR REPLACE FUNCTION newglass_evento_pedido() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE accion text;
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        accion := 'creado';
+    ELSIF NEW.estado IS DISTINCT FROM OLD.estado THEN
+        accion := CASE WHEN NEW.estado = 'CANCELADO' THEN 'cancelado' ELSE 'estado' END;
+    ELSE
+        accion := 'actualizado';
+    END IF;
+    PERFORM newglass_registrar_evento('pedido', jsonb_build_object(
+        'id_pedido', NEW.id_pedido, 'estado', NEW.estado, 'accion', accion));
+    RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION newglass_evento_optimizacion() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM newglass_registrar_evento('comparacion', jsonb_build_object(
+        'id', NEW.id_optimizacion, 'estado', NEW.estado, 'id_usuario', NEW.id_usuario_ejecutor));
+    RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION newglass_evento_inventario() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM newglass_registrar_evento('inventario', jsonb_build_object(
+        'tipo', CASE WHEN TG_TABLE_NAME = 'planchas' THEN 'plancha' ELSE 'retazo' END,
+        'id', CASE WHEN TG_TABLE_NAME = 'planchas' THEN (to_jsonb(NEW) ->> 'id_plancha')::int
+                   ELSE (to_jsonb(NEW) ->> 'id_retazo')::int END,
+        'accion', CASE WHEN TG_OP = 'INSERT' THEN 'creado' ELSE 'actualizado' END));
+    RETURN NULL;
+END $$;
+"""
+EVENT_TRIGGER_NAMES = (
+    ("pedidos", "tg_pedidos_evento"),
+    ("optimizaciones", "tg_optimizaciones_evento"),
+    ("planchas", "tg_planchas_evento"),
+    ("retazos", "tg_retazos_evento"),
+)
+EVENT_TRIGGERS = (
+    "CREATE TRIGGER tg_pedidos_evento AFTER INSERT OR UPDATE ON pedidos "
+    "FOR EACH ROW EXECUTE FUNCTION newglass_evento_pedido()",
+    "CREATE TRIGGER tg_optimizaciones_evento AFTER INSERT OR UPDATE OF estado ON optimizaciones "
+    "FOR EACH ROW EXECUTE FUNCTION newglass_evento_optimizacion()",
+    "CREATE TRIGGER tg_planchas_evento AFTER INSERT OR UPDATE ON planchas "
+    "FOR EACH ROW EXECUTE FUNCTION newglass_evento_inventario()",
+    "CREATE TRIGGER tg_retazos_evento AFTER INSERT OR UPDATE ON retazos "
+    "FOR EACH ROW EXECUTE FUNCTION newglass_evento_inventario()",
 )
 
 
@@ -101,6 +169,20 @@ def upgrade():
             "AND rp.id_permiso = p.id_permiso)"
         ).bindparams(code=code))
 
+    # Profesor (02/12) y NG-18: notificaciones del servidor en vez de sondeo.
+    op.create_table(
+        "eventos_sistema",
+        sa.Column("id_evento", sa.BigInteger(), sa.Identity(always=False), primary_key=True),
+        sa.Column("canal", sa.String(20), nullable=False),
+        sa.Column("datos", postgresql.JSONB(), nullable=False),
+        sa.Column("fecha", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")),
+        sa.CheckConstraint("canal IN ('pedido', 'comparacion', 'inventario')", name="ck_eventos_sistema_canal"),
+    )
+    op.create_index("ix_eventos_sistema_fecha", "eventos_sistema", ["fecha"])
+    op.execute(EVENT_FUNCTIONS)
+    for statement in EVENT_TRIGGERS:
+        op.execute(statement)
+
     # NG-09: RLS sin políticas en todo public. El dueño de las tablas (el
     # backend) no queda sujeto a RLS; anon y authenticated pierden todo acceso.
     op.execute("""DO $$ DECLARE item record; BEGIN
@@ -119,6 +201,12 @@ def upgrade():
 
 def downgrade():
     op.execute("SET LOCAL lock_timeout = '5s'")
+    for table, trigger in EVENT_TRIGGER_NAMES:
+        op.execute(f"DROP TRIGGER IF EXISTS {trigger} ON {table}")
+    op.execute("DROP FUNCTION IF EXISTS newglass_evento_pedido(), newglass_evento_optimizacion(), "
+               "newglass_evento_inventario(), newglass_registrar_evento(text, jsonb)")
+    op.drop_index("ix_eventos_sistema_fecha", table_name="eventos_sistema")
+    op.drop_table("eventos_sistema")
     # RLS and revoked anon/authenticated privileges are kept: restoring public
     # access would weaken security without making the older revision work better.
     for code, _, _ in PERMISSIONS:

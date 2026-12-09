@@ -62,6 +62,7 @@ def test_models_use_the_exported_base(database_structure):
 def test_importing_models_registers_all_current_tables(database_structure):
     assert set(database_structure["tables"]) == {
         "auditoria_operaciones",  # NG-06 / NG-11
+        "eventos_sistema",  # SSE: GET /api/events
         "clientes",
         "configuraciones",
         "ejecuciones_optimizacion",
