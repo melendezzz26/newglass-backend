@@ -80,7 +80,8 @@ def test_apply_releases_only_cases_a_and_b(session_factory, prepared, case, expe
     if case in ("A", "B"):
         # Cambia únicamente el estado del pedido; optimizaciones, ejecuciones e inventario intactos.
         changed = {name for name in before if before[name] != after[name]}
-        assert changed == {"pedidos"}
+        # eventos_sistema: el disparador anuncia el cambio de estado (GET /api/events).
+        assert changed == {"pedidos", "eventos_sistema"}
     else:
         assert after == before
 

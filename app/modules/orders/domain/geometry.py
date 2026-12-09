@@ -20,6 +20,8 @@ def storable_area(area):
 
 
 def within_extent(*extents):
+    # Only at order entry (entry=True). Persisted historical pieces keep their
+    # previous validation; the optimizer reports its own raster limit for them.
     if any(extent > MAX_PIECE_EXTENT_MM for extent in extents):
         raise ValueError(f"Cada medida de la pieza debe ser como máximo {MAX_PIECE_EXTENT_MM} mm "
                          "(ancho, alto o diámetro).")
@@ -27,21 +29,23 @@ def within_extent(*extents):
 
 class GeometryValidator:
     @staticmethod
-    def validate_rectangle(width_mm: float, height_mm: float) -> float:
+    def validate_rectangle(width_mm: float, height_mm: float, *, entry: bool = True) -> float:
         if not finite_number(width_mm) or not finite_number(height_mm) or width_mm <= 0 or height_mm <= 0:
             raise ValueError("Las dimensiones del rectángulo deben ser positivas.")
-        within_extent(width_mm, height_mm)
+        if entry:
+            within_extent(width_mm, height_mm)
         return storable_area(width_mm * height_mm)
 
     @staticmethod
-    def validate_circle(radius_mm: float) -> float:
+    def validate_circle(radius_mm: float, *, entry: bool = True) -> float:
         if not finite_number(radius_mm) or radius_mm <= 0:
             raise ValueError("El radio de la circunferencia debe ser positivo.")
-        within_extent(2 * radius_mm)
+        if entry:
+            within_extent(2 * radius_mm)
         return storable_area(math.pi * radius_mm * radius_mm)
 
     @staticmethod
-    def validate_convex_polygon(vertices: List[List[float]]) -> float:
+    def validate_convex_polygon(vertices: List[List[float]], *, entry: bool = True) -> float:
         if not isinstance(vertices, list) or len(vertices) < 3:
             raise ValueError("El polígono debe tener al menos 3 vértices.")
 
@@ -51,8 +55,9 @@ class GeometryValidator:
                 raise ValueError("Cada vértice debe ser una lista de 2 coordenadas [x, y].")
             if not finite_number(v[0]) or not finite_number(v[1]):
                 raise ValueError("Las coordenadas deben ser números finitos.")
-        within_extent(max(v[0] for v in vertices) - min(v[0] for v in vertices),
-                      max(v[1] for v in vertices) - min(v[1] for v in vertices))
+        if entry:
+            within_extent(max(v[0] for v in vertices) - min(v[0] for v in vertices),
+                          max(v[1] for v in vertices) - min(v[1] for v in vertices))
 
         n = len(vertices)
 
