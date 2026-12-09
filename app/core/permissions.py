@@ -29,6 +29,11 @@ CATALOGO: tuple[Permission, ...] = (
     Permission("optimization.view", "optimization", "Ver resultados de optimización"),
     Permission("optimization.execute", "optimization", "Ejecutar la optimización y la rasterización"),
     Permission("optimization.confirm", "optimization", "Confirmar una solución (descuenta stock)"),
+    # NG-11: vía administrativa separada; el aislamiento por propietario se conserva.
+    Permission("optimization.supervise", "optimization",
+               "Supervisar y liberar trabajos de optimización de otros usuarios, con motivo"),
+    # NG-23: users.manage ya no basta para crear o promover Administradores.
+    Permission("users.admins", "users", "Crear cuentas de Administrador o asignar ese rol"),
 )
 
 CODIGOS: frozenset[str] = frozenset(permission.code for permission in CATALOGO)

@@ -60,6 +60,9 @@ def test_all_optimization_posts_are_accounted_for():
         '/api/optimization/comparisons-v2/{comparison_id}/confirm',
         '/api/optimization/comparisons-v2/{comparison_id}/release',
         '/api/optimization/comparisons-v2/{comparison_id}/cancel',
+        # Supervisión: liberar no admite trabajo nuevo, así que no pasa por la compuerta.
+        '/api/optimization/admin/comparisons/{comparison_id}/release-blocked',
+        '/api/optimization/admin/comparisons/{comparison_id}/release-orders',
     }
 
 

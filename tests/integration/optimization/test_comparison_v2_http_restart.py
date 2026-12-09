@@ -316,6 +316,69 @@ def test_dead_worker_keeps_slot_and_fences_stale_token(worker_db):
     assert inventory(data) == (1, 0, 0)
 
 
+def test_operator_release_frees_the_slot_of_a_dead_owner_with_audit(worker_db):
+    """NG-06 (P0): un dueño muerto ya no retiene plaza, pedidos y stock para siempre."""
+    from app.models import AuditoriaOperacion
+    from app.modules.optimization.infrastructure.stale_release import release_blocked
+
+    data = worker_db
+    activate(data)
+    _, client = data.services.api("api-release")
+    first = accept(client, data, "A").json()["comparison_id"]
+    second = accept(client, data, "O").json()["comparison_id"]
+    a = data.services.worker("worker-release-a", hold=data.orders["A"])
+    b = data.services.worker("worker-release-b", hold=data.orders["A"])
+    wait_running(client, data, "A", first)
+    with data.sessions() as db:
+        owner = db.get(Optimizacion, first).comparison_snapshot["runtime"]["supervisor"]
+    worker = {a.pid: a, b.pid: b}[owner["identity"]["pid"]]
+    worker.send_signal(signal.SIGKILL)
+    worker.wait(timeout=5)
+    wait_for(lambda: queue_state(client, data, "A", first), lambda status: status == "RECOVERY_BLOCKED")
+
+    def persisted_state():
+        with data.sessions() as db:
+            return db.get(OptimizationWorkerJob, first).state
+
+    wait_for(persisted_state, lambda state: state == "RECOVERY_BLOCKED")
+    assert queue_state(client, data, "O", second) == "WAITING"
+
+    # Too recent for an operator, and a short reason is refused: nothing changes.
+    for kwargs, code in (({"reason": "Dyno reemplazado en la prueba", "min_stale_seconds": 3600}, "STATE_CONFLICT"),
+                         ({"reason": "no", "min_stale_seconds": 0}, "INVALID_INPUT")):
+        with pytest.raises(RunError) as refused:
+            with data.uow() as tx:
+                release_blocked(tx, first, operator="QA", **kwargs)
+        assert refused.value.code == code
+    with data.sessions() as db:
+        assert db.get(OptimizationWorkerJob, first).state == "RECOVERY_BLOCKED"
+        assert db.scalar(select(func.count()).select_from(AuditoriaOperacion)) == 0
+
+    with data.uow() as tx:
+        outcome = release_blocked(tx, first, reason="Dyno reemplazado en la prueba", operator="QA",
+                                  actor_id=data.actors["A"], min_stale_seconds=0)
+    assert outcome["state"] == "RECOVERY_BLOCKED" and outcome["generation"] == 1
+    with data.sessions() as db:
+        released = db.get(OptimizationWorkerJob, first)
+        assert released.state == "TERMINAL" and released.slot is None
+        assert db.get(Pedido, data.orders["A"]).estado in ("PENDIENTE", "OPTIMIZADO")
+        audit = db.scalars(select(AuditoriaOperacion)).one()
+        assert (audit.id_optimizacion, audit.accion, audit.operador) == (first, "LIBERAR_BLOQUEADO", "QA")
+        assert audit.estado_anterior == "RECOVERY_BLOCKED" and audit.detalle["generation"] == 1
+    # The stale token stays fenced after the release.
+    with pytest.raises(RunError):
+        with data.uow() as tx:
+            tx.comparisons_v2.record_worker(first, 1, owner["token"], None)
+    # A second release of the same job is refused instead of writing twice.
+    with pytest.raises(RunError) as again:
+        with data.uow() as tx:
+            release_blocked(tx, first, reason="Segundo intento", operator="QA", min_stale_seconds=0)
+    assert again.value.code == "STATE_CONFLICT"
+    # The surviving worker takes the queued comparison through the freed slot.
+    wait_for(lambda: queue_state(client, data, "O", second), lambda state: state == "TERMINAL")
+    assert inventory(data) == (1, 0, 0)
+
+
 def test_closed_api_recovers_and_cancels_an_existing_comparison(worker_db):
     data = worker_db
     activate(data)

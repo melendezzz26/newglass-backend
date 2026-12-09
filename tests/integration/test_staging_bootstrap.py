@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from .postgres_support import BACKEND, _run, new_database, upgrade
 
 
-HEAD = "s2sec02a001"
+HEAD = "s3ops01a001"
 
 
 def test_single_integrated_head_and_complete_history():
@@ -18,9 +18,10 @@ def test_single_integrated_head_and_complete_history():
     scripts = ScriptDirectory.from_config(config)
     assert scripts.get_heads() == [HEAD]
     chain = list(scripts.walk_revisions())
-    assert len(chain) == 23
-    assert chain[0].down_revision == "s2conc01a500"
-    assert chain[1].down_revision == "s2conc01b400"
+    assert len(chain) == 24
+    assert chain[0].down_revision == "s2sec02a001"
+    assert chain[1].down_revision == "s2conc01a500"
+    assert chain[2].down_revision == "s2conc01b400"
     assert chain[-1].down_revision is None
     assert all(not revision.is_merge_point for revision in chain)
 

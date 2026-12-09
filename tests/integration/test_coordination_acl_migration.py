@@ -4,7 +4,7 @@ from .postgres_support import new_database, temporary_postgres, upgrade
 
 
 OLD_HEAD = 's2conc01a500'
-HEAD = 's2sec02a001'
+HEAD = 's3ops01a001'
 INTERNAL_TABLE = 'public.optimization_worker_jobs'
 EVENT_SEQUENCE = 'public.optimization_scaling_event_id_seq'
 COORDINATION_TABLES = (

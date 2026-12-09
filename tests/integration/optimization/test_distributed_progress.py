@@ -84,7 +84,10 @@ def test_three_sessions_work_during_v2_and_resume_progress_across_apis(worker_db
     assert warehouse.get(f"{INVENTORY}/1/movimientos", headers=headers).json() == []
     written_off = warehouse.post(f"{INVENTORY}/{independent}/baja", headers=headers, json=manual)
     assert written_off.status_code == 201 and written_off.json()["cantidad"] == 2, written_off.text
-    assert warehouse.get(f"{INVENTORY}/{independent}/movimientos", headers=headers).json() == [written_off.json()["movimiento"]]
+    history = warehouse.get(f"{INVENTORY}/{independent}/movimientos", headers=headers).json()
+    # NG-59: el PATCH de cantidad 2 → 3 queda en el historial antes de la baja.
+    assert [(m["tipo_evento"], m["cantidad_afectada"]) for m in history] == [("AJUSTE_CANTIDAD", 1), ("BAJA_MERMA", 1)]
+    assert history[-1] == written_off.json()["movimiento"]
     assert accept(warehouse, data, "L").status_code == 403
     assert warehouse.post(f"{BASE}/{a}/confirm", headers={**headers, "Idempotency-Key": "qa-no-confirm"},
         json={"execution_id": active["current_engine"]["execution_id"], "expected_version": active["version"]}).status_code == 403

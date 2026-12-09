@@ -36,9 +36,14 @@ def assignment(connection):
     return result
 
 
-def expected_assignment():
+# Permisos que llegaron después de esta revisión (s3ops01a001) y que ella no siembra.
+LATER_CODES = {"optimization.supervise", "users.admins"}
+
+
+def expected_assignment(*, at_this_revision=False):
     from app.core.permissions import ASIGNACION_INICIAL
-    return {role: set(codes) for role, codes in ASIGNACION_INICIAL.items()}
+    skip = LATER_CODES if at_this_revision else set()
+    return {role: set(codes) - skip for role, codes in ASIGNACION_INICIAL.items()}
 
 
 def test_revision_is_chained_after_ta036():
@@ -59,7 +64,7 @@ def test_upgrade_with_existing_roles_loads_catalog_and_initial_assignment(isolat
         assert result.returncode == 0, result.stderr
         with engine.connect() as connection:
             assert connection.scalar(sa.text("SELECT count(*) FROM permisos")) == 13
-            assert assignment(connection) == expected_assignment()
+            assert assignment(connection) == expected_assignment(at_this_revision=True)
 
 
 def test_schema_matches_current_models(isolated_postgres):
@@ -108,7 +113,7 @@ def test_empty_database_then_seed_completes_assignment(isolated_postgres, monkey
     with new_database(isolated_postgres) as engine:
         assert upgrade(engine, "head").returncode == 0
         with engine.connect() as connection:
-            assert connection.scalar(sa.text("SELECT count(*) FROM permisos")) == 13
+            assert connection.scalar(sa.text("SELECT count(*) FROM permisos")) == 15
             assert connection.scalar(sa.text("SELECT count(*) FROM rol_permisos")) == 0
         monkeypatch.setattr(seed, "SessionLocal", sessionmaker(bind=engine))
         seed.crear_roles()
