@@ -6,6 +6,7 @@ from typing import Literal
 
 from .packing import pack
 from .placement import PlacementIssue
+from .placement_scores import envelope_growth, occupied_envelope
 from .problem import MaterialSource, OptimizationProblem, OptimizationResult
 
 
@@ -24,12 +25,18 @@ class HoleFillingLimits:
     max_orientations: int = 3
     max_orientation_evaluations: int = 24
     max_bbox_fraction_denominator: int = 8
+    # 1 (default, 2026-12): HF's own fill rule — compare quarter turns and pick
+    # the placement that grows the used area least before searching pockets.
+    # 0: historical behaviour, pocket search over FF's single candidate only.
+    fill_rule: int = 1
 
     def __post_init__(self):
         if any(type(value) is not int or value < 0 for value in vars(self).values()):
             raise ValueError("Hole filling limits must be non-negative integers")
         if self.max_bbox_fraction_denominator == 0:
             raise ValueError("bbox denominator must be positive")
+        if self.fill_rule not in (0, 1):
+            raise ValueError("fill_rule must be 0 or 1")
 
 
 @dataclass
@@ -200,8 +207,43 @@ class HoleFillingSelector:
                         stats.max_region_anchors_observed, len(component))
         return None
 
+    @property
+    def orientation_mode(self):
+        return "quarter_turns" if self.limits.fill_rule else "first"
+
+    def base_candidate(self, candidates):
+        """HF's own pre-pocket choice: fill the area already in use.
+
+        Diferenciación 2026-12: among sources already in use, take the quarter
+        turn whose placement grows the occupied bounding box the least (zero
+        means it lands in a hole inside the used area). A new source is opened
+        only when no source in use fits, exactly like WF/M5 v2. FF order breaks
+        ties. With a single candidate this is that candidate (historical API).
+        """
+        if not self.limits.fill_rule:
+            return next(iter(candidates), None)
+        best, best_key, first_unused = None, None, None
+        envelopes = {}
+        for candidate in candidates:
+            self.checkpoint()
+            if any(candidate.layout.occupied):
+                layout_id = id(candidate.layout)
+                if layout_id not in envelopes:
+                    envelopes[layout_id] = occupied_envelope(candidate.layout)
+                key = (envelope_growth(candidate.layout, candidate.orientation.mask, candidate.row,
+                                       candidate.column, envelopes[layout_id]),
+                       candidate.stock_rank, candidate.orientation_rank, candidate.row, candidate.column)
+                if best_key is None or key < best_key:
+                    best, best_key = candidate, key
+            elif best is None and (first_unused is None or (
+                    candidate.stock_rank, candidate.orientation_rank, candidate.row, candidate.column)
+                    < (first_unused.stock_rank, first_unused.orientation_rank, first_unused.row,
+                       first_unused.column)):
+                first_unused = candidate
+        return best if best is not None else first_unused
+
     def select(self, candidates):
-        candidate = next(iter(candidates), None)
+        candidate = self.base_candidate(candidates)
         if candidate is None:
             return None
         layout, mask = candidate.layout, candidate.orientation.mask
@@ -275,11 +317,14 @@ class HoleFillingOptimizer:
     def optimize(self, problem: OptimizationProblem, on_event=None, *, checkpoint=None, on_visual=None):
         self.stats = HoleFillingStats()
         selector = HoleFillingSelector(self.limits, self.stats, checkpoint)
-        trial = pack(problem, select=selector.select, checkpoint=checkpoint)
-        use_hf = bool(self.stats.accepted_pocket)
+        trial = pack(problem, select=selector.select, checkpoint=checkpoint,
+                     orientation_mode=selector.orientation_mode)
+        baseline = pack(problem, checkpoint=checkpoint)
+        # Since 2026-12 HF deviates from FF by its own fill rule, not only by
+        # certified pockets. The same guard protects coverage and sheet count.
+        use_hf = trial.placements != baseline.placements
         chosen = trial
         if use_hf:
-            baseline = pack(problem, checkpoint=checkpoint)
             reason = _fallback_reason(trial, baseline)
             if reason is not None:
                 chosen = baseline
@@ -292,7 +337,8 @@ class HoleFillingOptimizer:
             def visual(event):
                 on_visual(replace(event, score=None) if event.kind == "source_selected" else event)
             replay = pack(problem, on_event, select=replay_selector.select if replay_selector else None,
-                          checkpoint=checkpoint, on_visual=visual if on_visual is not None else None)
+                          checkpoint=checkpoint, on_visual=visual if on_visual is not None else None,
+                          orientation_mode=replay_selector.orientation_mode if replay_selector else "first")
             if replay.placements != chosen.placements:
                 raise RuntimeError("Hole filling replay did not reproduce the selected result")
             chosen = replay

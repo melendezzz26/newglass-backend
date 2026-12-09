@@ -147,8 +147,9 @@ def test_hf02_pocket_is_legal_and_differs_from_ff_on_circle_and_polygon(case_id)
 
 
 def test_hf03_real_optimizer_uses_pocket_and_differs_from_ff():
+    # Historical pocket-only behaviour, still available with fill_rule=0.
     p = product_problem()
-    optimizer = HoleFillingOptimizer()
+    optimizer = HoleFillingOptimizer(HoleFillingLimits(fill_rule=0))
     hf, ff = optimizer.optimize(p), FirstFitOptimizer().optimize(p)
     assert hf.complete and ff.complete and hf.placements != ff.placements
     assert optimizer.stats.accepted_pocket and not optimizer.stats.coverage_fallback
@@ -210,12 +211,13 @@ def test_hf12_remnant_precedes_sheet_and_incompatible_remnant_falls_back():
     assert_valid(result)
 
 
-def test_hf13_deterministic_and_replay_events_describe_selected_result():
+@pytest.mark.parametrize("fill_rule", [0, 1])
+def test_hf13_deterministic_and_replay_events_describe_selected_result(fill_rule):
     p = product_problem()
-    optimizer = HoleFillingOptimizer()
+    optimizer = HoleFillingOptimizer(HoleFillingLimits(fill_rule=fill_rule))
     events, visual = [], []
     first = optimizer.optimize(p, events.append, on_visual=visual.append)
-    assert optimizer.stats.accepted_pocket and not optimizer.stats.sheet_fallback
+    assert bool(optimizer.stats.accepted_pocket) == (fill_rule == 0) and not optimizer.stats.sheet_fallback
     second = optimizer.optimize(p)
     assert first.placements == second.placements
     assert [event.placement for event in events if event.kind == "piece_placed"] == list(first.placements)
@@ -479,7 +481,7 @@ def test_equal_sheets_and_coverage_do_not_force_a_waste_comparison():
             piece(15, width=21, height=29)]
     p = problem(rows, [stock(width=80, height=80, physical=i) for i in range(1, 4)],
                 config(angular_step_deg=D(5)))
-    optimizer = HoleFillingOptimizer()
+    optimizer = HoleFillingOptimizer(HoleFillingLimits(fill_rule=0))
     hf = optimizer.optimize(p)
     ff = FirstFitOptimizer().optimize(p)
     hf_metrics = calculate_metrics(hf, D(1), D(1))[0].metrics
@@ -525,3 +527,44 @@ def test_exact_local_component_anchor_limit():
     assert limited.select(iter((candidate,))) == candidate
     assert limited.stats.max_region_anchors_observed == 59
     assert limited.stats.budget_exhausted
+
+
+def test_fill_rule_on_the_same_case_saves_a_sheet():
+    """2026-12: HF's fill rule packs this 15-piece case in one sheet; FF needs two."""
+    rows = [piece(1, width=20, height=8), piece(2, width=9, height=30), triangle(3, 13, 19),
+            triangle(4, 17, 11), circle(5, 14), piece(6, width=29, height=31), circle(7, 6),
+            piece(8, width=17, height=18), triangle(9, 15, 18), piece(10, width=19, height=10),
+            circle(11, 14), triangle(12, 16, 11), triangle(13, 23, 23), triangle(14, 32, 31),
+            piece(15, width=21, height=29)]
+    p = problem(rows, [stock(width=80, height=80, physical=i) for i in range(1, 4)],
+                config(angular_step_deg=D(5)))
+    hf = HoleFillingOptimizer().optimize(p)
+    ff = FirstFitOptimizer().optimize(p)
+    assert hf.complete and ff.complete
+    assert len(hf.materials_used) == 1 < len(ff.materials_used) == 2
+    assert_valid(hf)
+
+
+def test_fill_rule_prefers_the_hole_inside_the_used_area():
+    """Among sources in use, HF picks the quarter turn that does not grow the used box."""
+    from app.modules.optimization.domain.placement_scores import envelope_growth, occupied_envelope
+    p = problem([piece(1, width=6, height=2), piece(2, width=2, height=4), piece(3, width=4, height=2)],
+                [stock(width=6, height=8)], config(angular_step_deg=D(90)))
+    hf = HoleFillingOptimizer().optimize(p)
+    assert hf.complete and len(hf.materials_used) == 1
+    assert_valid(hf)
+    # Growth is zero for a placement inside the occupied box and positive outside.
+    from app.modules.optimization.domain.placement import SheetLayout
+    from app.modules.optimization.domain.raster_mask import RasterMask
+    material = RasterMask(1.0, 6, (0b111111,) * 8)
+    layout = SheetLayout.empty(material).place(RasterMask(1.0, 6, (0b111111,) * 2), 0, 0)
+    layout = layout.place(RasterMask(1.0, 2, (0b11,) * 4), 2, 0)
+    small = RasterMask(1.0, 2, (0b11,) * 2)
+    assert occupied_envelope(layout) == (0, 0, 6, 6)
+    assert envelope_growth(layout, small, 2, 2) == 0
+    assert envelope_growth(layout, small, 6, 0) == 12
+
+
+def test_fill_rule_limit_is_validated():
+    with pytest.raises(ValueError):
+        HoleFillingLimits(fill_rule=2)

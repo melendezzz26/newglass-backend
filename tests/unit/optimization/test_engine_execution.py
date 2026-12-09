@@ -178,7 +178,7 @@ def test_original_m6_resource_outcome_and_empty_partial_survive(limits, reason, 
     assert result.error_type is None and result.beam_outcome == original
     assert not result.payload.result.complete
     assert result.payload.diagnostic.termination_reason == reason
-    assert dict(result.payload.diagnostic.statistics) == original.statistics
+    assert engine_statistics(result) == original.statistics
     assert result.payload.result.method == "M6-BS"
     assert all(f.kind in ("search_progress", "final_layout") for f in facts)
     assert decode_result_v4(encode_result_v4(result.payload), expected_method="M6-BS") == result.payload
@@ -206,9 +206,14 @@ def test_m6_partial_nonempty_is_last_completed_frontier_and_no_search_replay(mon
     assert result.payload.diagnostic.termination_reason == "EXPANSION_LIMIT"
 
 
-@pytest.mark.parametrize("factory,flag,limits", [(product_problem, "accepted_pocket", None),
-    (coverage_problem, "coverage_fallback", None),
-    (sheet_problem, "sheet_fallback", HoleFillingLimits(max_regions=24))])
+def engine_statistics(adapted):
+    """Native engine counters, without the adapter's layout_* summary (2026-12)."""
+    return {k: v for k, v in adapted.payload.diagnostic.statistics.items() if not k.startswith("layout_")}
+
+
+@pytest.mark.parametrize("factory,flag,limits", [(product_problem, "accepted_pocket", HoleFillingLimits(fill_rule=0)),
+    (coverage_problem, "coverage_fallback", HoleFillingLimits(fill_rule=0)),
+    (sheet_problem, "sheet_fallback", HoleFillingLimits(max_regions=24, fill_rule=0))])
 def test_hf_chosen_solution_and_protection_flags_match_direct(factory, flag, limits):
     p = factory()
     direct = HoleFillingOptimizer(limits)
@@ -216,7 +221,7 @@ def test_hf_chosen_solution_and_protection_flags_match_direct(factory, flag, lim
     facts = []
     result = EngineExecutionAdapter("HF", hole_limits=limits).execute(scope("HF"), p, on_observation=facts.append)
     assert result.payload.result.placements == expected.placements
-    assert dict(result.payload.diagnostic.statistics) == {k: int(v) for k, v in asdict(direct.stats).items()}
+    assert engine_statistics(result) == {k: int(v) for k, v in asdict(direct.stats).items()}
     assert result.payload.diagnostic.statistics[flag] > 0
     placed = [f.fact.placement for f in facts if f.kind == "milestone" and f.fact.kind == "piece_placed"]
     assert tuple(placed) == expected.placements
@@ -246,3 +251,21 @@ def test_same_adapter_isolated_under_concurrent_calls_and_mismatched_result_is_f
     failure = adapter.execute(scope("FF"), example())
     assert failure.payload.result is None and failure.error_type == "ValueError"
     assert failure.payload.diagnostic.termination_reason == "EXECUTION_FAILED"
+
+
+def test_layout_statistics_identify_equal_and_different_layouts():
+    """2026-12: the adapter summarizes each layout so the UI can show equivalences."""
+    from tests.unit.optimization.test_first_fit import piece, problem, stock, config
+    p = problem([piece(width=4, height=2, quantity=3)], [stock(width=6, height=6)], config(angular_step_deg=90))
+    ff = EngineExecutionAdapter("FF").execute(scope("FF"), p).payload
+    again = EngineExecutionAdapter("FF").execute(scope("FF"), p).payload
+    bf = EngineExecutionAdapter("BF").execute(scope("BF"), p).payload
+    keys = {"layout_signature", "layout_rotated_units", "layout_tilted_units",
+            "layout_sources_used", "layout_remnants_used"}
+    assert keys <= set(ff.diagnostic.statistics)
+    assert ff.diagnostic.statistics["layout_signature"] == again.diagnostic.statistics["layout_signature"]
+    assert 0 <= ff.diagnostic.statistics["layout_signature"] < 2 ** 28
+    same = ff.result.placements == bf.result.placements
+    assert same == (ff.diagnostic.statistics["layout_signature"] == bf.diagnostic.statistics["layout_signature"])
+    assert ff.diagnostic.statistics["layout_rotated_units"] == sum(
+        1 for x in ff.result.placements if x.rotation_deg != 0)

@@ -98,8 +98,53 @@ def _retain_layout(retained_bytes, layout):
     return retained_bytes + estimate
 
 
+def _quarter_turn_candidates(stock, stock_rank, layout, empty, orientations, checkpoint, observe, positions):
+    """Every feasible quarter-turn mask of one source, at its canonical position.
+
+    Ranks follow the full angular enumeration, so ties keep the FF order.
+    """
+    found = False
+    step_angles = getattr(orientations, "angles", None)
+    for oriented in orientations.quarter_turns():
+        checkpoint()
+        orientation, mask = oriented.orientation, oriented.orientation.mask
+        if observe is not None:
+            observe(stock, orientation)
+        if layout.material.row_count < mask.row_count or layout.material.columns < mask.columns:
+            continue
+        position = (layout.first_position(mask) if positions is None
+                    else positions.find(layout, mask, empty=empty))
+        checkpoint()
+        if position is not None:
+            found = True
+            rank = step_angles.index(orientation.rotation_deg) if step_angles else 0
+            yield FeasibleCandidate(stock=stock, stock_rank=stock_rank, layout=layout,
+                                    orientation=orientation, orientation_rank=rank,
+                                    row=position[0], column=position[1], orientations=orientations)
+    if not found:
+        # No quarter turn fits: keep FF's first feasible free angle.
+        for orientation_rank, oriented in enumerate(orientations):
+            checkpoint()
+            orientation, mask = oriented.orientation, oriented.orientation.mask
+            if orientation.rotation_deg % 90 == 0:
+                continue
+            if observe is not None:
+                observe(stock, orientation)
+            if layout.material.row_count < mask.row_count or layout.material.columns < mask.columns:
+                continue
+            position = (layout.first_position(mask) if positions is None
+                        else positions.find(layout, mask, empty=empty))
+            checkpoint()
+            if position is not None:
+                rank = step_angles.index(orientation.rotation_deg) if step_angles else orientation_rank
+                yield FeasibleCandidate(stock=stock, stock_rank=stock_rank, layout=layout,
+                                        orientation=orientation, orientation_rank=rank,
+                                        row=position[0], column=position[1], orientations=orientations)
+                return
+
+
 def _feasible_candidates(group, source, orientations, prepared, layouts, config, checkpoint, observe=None,
-                         *, positions=None):
+                         *, positions=None, orientation_mode="first"):
     # Preserve upstream stock order. Source priority is eligibility, not a score.
     for stock_rank, stock in enumerate(group.stock_candidates):
         if stock.source is not source:
@@ -109,6 +154,10 @@ def _feasible_candidates(group, source, orientations, prepared, layouts, config,
         empty = layout is None
         if empty:
             layout = _empty_layout(prepared.material(stock), config)
+        if orientation_mode == "quarter_turns" and hasattr(orientations, "quarter_turns"):
+            yield from _quarter_turn_candidates(stock, stock_rank, layout, empty, orientations,
+                                                checkpoint, observe, positions)
+            continue
         for orientation_rank, oriented in enumerate(orientations):
             checkpoint()
             orientation, mask = oriented.orientation, oriented.orientation.mask
@@ -133,8 +182,18 @@ def pack(problem: OptimizationProblem, on_event: Callable[[FirstFitEvent], None]
          *, select: Callable[[Iterable[FeasibleCandidate]], FeasibleCandidate | None] | None = None,
          checkpoint: Callable[[], None] | None = None,
          on_visual: Callable[[VisualEvent], None] | None = None,
+         orientation_mode: Literal["first", "quarter_turns"] = "first",
          ) -> OptimizationResult:
-    """Existing FF traversal with one optional source-selection decision point."""
+    """Existing FF traversal with one optional source-selection decision point.
+
+    orientation_mode="first" keeps one canonical candidate per source (FF, WF).
+    "quarter_turns" offers the selector every feasible 0/90/180/270 mask of each
+    source, falling back to FF's first free angle only when none fits.
+    """
+    if orientation_mode not in ("first", "quarter_turns"):
+        raise ValueError("Unknown orientation mode")
+    if orientation_mode != "first" and select is None:
+        raise ValueError("Comparing orientations requires a selector")
     groups = tuple(replace(group, units=prepare_group_units(group.units), stock_candidates=tuple(
         sorted(group.stock_candidates, key=lambda stock: stock.source is MaterialSource.SHEET)
     )) for group in sorted(problem.groups, key=lambda group: group.key))
@@ -175,7 +234,8 @@ def pack(problem: OptimizationProblem, on_event: Callable[[FirstFitEvent], None]
                        evaluation_index=evaluation_index)
             for source in (MaterialSource.REMNANT, MaterialSource.SHEET):
                 candidates = _feasible_candidates(group, source, orientations, prepared, layouts, problem.config,
-                    checkpoint, observe if on_visual is not None else None, positions=positions)
+                    checkpoint, observe if on_visual is not None else None, positions=positions,
+                    orientation_mode=orientation_mode)
                 # next() preserves FF's early exit, without examining later stock.
                 winner = next(candidates, None) if select is None else select(candidates)
                 if winner is None:
