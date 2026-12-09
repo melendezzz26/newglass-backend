@@ -97,6 +97,12 @@ class FakeInventoryRepository(InventoryRepository):
         return any(m.id_plancha == id_plancha and m.tipo_evento in {e.value for e in TipoEventoBajaManual}
                    for m in self.movimientos.values())
 
+    def create_adjustment_movement(self, *, id_plancha=None, id_retazo=None, **values):
+        item = MovimientoInventarioData(
+            id_movimiento=max(self.movimientos, default=0) + 1, id_plancha=id_plancha, id_retazo=id_retazo,
+            fecha=NOW, id_optimizacion=None, observacion=None, **values)
+        return self._write(self.movimientos, item.id_movimiento, item)
+
     def create_plancha_writeoff_movement(self, id_plancha, **values):
         item = MovimientoInventarioData(
             id_movimiento=max(self.movimientos, default=0) + 1,
@@ -658,3 +664,25 @@ def test_patch_zero_quantity_automatically_deactivates(inventory):
     resource = service.create_plancha(plancha_command())
     updated = service.update_plancha(resource.id_plancha, UpdatePlancha(cantidad=0, estado=True))
     assert updated.cantidad == 0 and updated.estado is False
+
+
+def test_manual_quantity_and_state_edits_leave_inventory_history(inventory):
+    """NG-59: editing a sheet's quantity or state records a movement in the same transaction."""
+    service, repo = inventory
+    original = service.create_plancha(plancha_command(cantidad=5))
+    service.update_plancha(original.id_plancha, UpdatePlancha(cantidad=3), id_usuario=7)
+    service.update_plancha(original.id_plancha, UpdatePlancha(estado=False), id_usuario=7)
+    service.update_plancha(original.id_plancha, UpdatePlancha(ancho_mm=900), id_usuario=7)
+    movements = sorted(repo.movimientos.values(), key=lambda m: m.id_movimiento)
+    assert [(m.tipo_evento, m.cantidad_afectada, m.id_usuario) for m in movements] == [
+        ("AJUSTE_CANTIDAD", 2, 7), ("AJUSTE_ESTADO", None, 7)]
+    assert "5 → 3" in movements[0].motivo and "inactiva" in movements[1].motivo
+
+
+def test_deactivating_a_remnant_leaves_inventory_history(inventory):
+    service, repo = inventory
+    remnant = service.create_retazo(retazo_command())
+    service.update_retazo(remnant.id_retazo, UpdateRetazo(estado=False), id_usuario=4)
+    (movement,) = repo.movimientos.values()
+    assert (movement.id_retazo, movement.tipo_evento, movement.cantidad_afectada) == (
+        remnant.id_retazo, "AJUSTE_ESTADO", None)

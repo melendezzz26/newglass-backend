@@ -436,3 +436,19 @@ def test_same_edge_lengths_preserve_distinct_canonical_polygons_in_order(client,
     pieces = recovered.json()["piezas"]
     assert [piece["geometria"]["vertices_mm"] for piece in pieces] == [square, rhombus]
     assert [float(piece["area_mm2"]) for piece in pieces] == [100, 80]
+
+
+def test_pending_list_supports_conditional_polling_with_etag(client, authenticated):
+    """15 s polling: an unchanged page answers 304 without a body; a change yields a new ETag."""
+    headers = authenticated[1]
+    create_pending_order(client, headers)
+    first = client.get("/api/orders?estado=PENDIENTE&limit=100", headers=headers)
+    assert first.status_code == 200
+    etag = first.headers["etag"]
+    assert etag.startswith('W/"') and first.headers["cache-control"] == "private, no-cache"
+    unchanged = client.get("/api/orders?estado=PENDIENTE&limit=100", headers={**headers, "If-None-Match": etag})
+    assert unchanged.status_code == 304 and unchanged.content == b"" and unchanged.headers["etag"] == etag
+    create_pending_order(client, headers)
+    changed = client.get("/api/orders?estado=PENDIENTE&limit=100", headers={**headers, "If-None-Match": etag})
+    assert changed.status_code == 200 and changed.headers["etag"] != etag
+    assert changed.json()["total"] == 2

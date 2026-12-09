@@ -1,6 +1,9 @@
+import hashlib
+import json
 import logging
 
-from fastapi import APIRouter, Depends, File, HTTPException, Path, status, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Path, Request, Response, status, Query, UploadFile
+from fastapi.encoders import jsonable_encoder
 from datetime import date
 from typing import Optional
 from fastapi.exceptions import RequestValidationError
@@ -106,8 +109,24 @@ def validate_import(
     # Las filas ya vienen de una vista previa: ninguna es de títulos, aunque no tenga números.
     return _preview(file_name(request.archivo), [(row.fila, row.texto) for row in request.filas], skip_header=False)
 
+def _weak_etag(payload) -> str:
+    """ETag débil del contenido exacto de la página (mismo filtro, mismo orden)."""
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return 'W/"' + hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:32] + '"'
+
+
+def _etag_matches(header: str | None, etag: str) -> bool:
+    if not header:
+        return False
+    candidates = {value.strip() for value in header.split(",")}
+    # Comparación débil (RFC 9110 §8.8.3.2): W/"x" equivale a "x".
+    return "*" in candidates or etag in candidates or etag.removeprefix("W/") in candidates
+
+
 @router.get("")
 def list_orders(
+    request: Request,
+    response: Response,
     page: int = Query(1, ge=1, description="Número de página"),
     limit: int = Query(10, ge=1, le=100, description="Registros por página"),
     estado: Optional[str] = Query(None, description="Filtrar por estado del pedido"),
@@ -116,11 +135,23 @@ def list_orders(
     user: AuthenticatedUser = Depends(permiso_ver_pedidos),
     use_case: ListOrdersUseCase = Depends(get_list_orders_use_case)
 ):
+    """Lista paginada con validación condicional (ETag / If-None-Match).
+
+    El tablero de optimización consulta los pedidos pendientes cada 15 s. Si la
+    página no cambió, la API responde 304 sin cuerpo: el navegador conserva su
+    copia, no se serializa ni transfiere la lista y la UI no vuelve a pintar.
+    """
     try:
-        return use_case.execute(page=page, limit=limit, estado=estado, cliente=cliente, fecha=fecha)
+        payload = jsonable_encoder(use_case.execute(page=page, limit=limit, estado=estado, cliente=cliente, fecha=fecha))
     except Exception as e:
         logger.exception("Order list retrieval failed")
         raise HTTPException(status_code=500, detail="No se pudieron cargar los pedidos.") from e
+    etag = _weak_etag(payload)
+    headers = {"ETag": etag, "Cache-Control": "private, no-cache", "Vary": "Authorization"}
+    if _etag_matches(request.headers.get("if-none-match"), etag):
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
+    response.headers.update(headers)
+    return payload
 
 @router.get("/{id_pedido}", response_model=OrderResponse)
 def get_order(

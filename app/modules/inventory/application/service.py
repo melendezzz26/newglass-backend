@@ -112,7 +112,7 @@ class InventoryService:
                 raise InventoryNotFoundError("Plancha inexistente.")
             return movements
 
-    def update_plancha(self, id_plancha: int, command: UpdatePlancha) -> PlanchaData:
+    def update_plancha(self, id_plancha: int, command: UpdatePlancha, *, id_usuario: int | None = None) -> PlanchaData:
         identifier = _integer(id_plancha, "id_plancha")
         changes = _changes(command)
         for field in ("ancho_mm", "alto_mm"):
@@ -132,7 +132,26 @@ class InventoryService:
             espesor = changes.get("espesor_mm", current.espesor_mm)
             if (tipo, espesor) != (current.id_tipo_vidrio, current.espesor_mm):
                 validate_tipo_espesor(self._repository, tipo, espesor)
-            return self._repository.save_plancha(replace(current, **changes))
+            updated = self._repository.save_plancha(replace(current, **changes))
+            if id_usuario is not None:
+                self._record_plancha_adjustment(current, updated, _integer(id_usuario, "id_usuario"))
+            return updated
+
+    def _record_plancha_adjustment(self, before: PlanchaData, after: PlanchaData, actor: int) -> None:
+        """NG-59: editar cantidad o estado deja un movimiento en la misma transacción."""
+        state = {True: "activa", False: "inactiva"}
+        if after.cantidad != before.cantidad:
+            detail = f"Ajuste manual de cantidad: {before.cantidad} → {after.cantidad} unidades"
+            if after.estado != before.estado:
+                detail += f"; plancha {state[after.estado]}"
+            self._repository.create_adjustment_movement(
+                id_plancha=after.id_plancha, tipo_evento="AJUSTE_CANTIDAD", motivo=detail + ".",
+                id_usuario=actor, cantidad_afectada=abs(after.cantidad - before.cantidad))
+        elif after.estado != before.estado:
+            self._repository.create_adjustment_movement(
+                id_plancha=after.id_plancha, tipo_evento="AJUSTE_ESTADO",
+                motivo=f"Plancha marcada como {state[after.estado]} manualmente.", id_usuario=actor,
+                cantidad_afectada=None)
 
     def create_retazo(self, command: CreateRetazo) -> RetazoData:
         codigo = _text(command.codigo, "codigo", 40)
@@ -161,7 +180,7 @@ class InventoryService:
                 raise InventoryNotFoundError("Retazo inexistente.")
             return movements
 
-    def update_retazo(self, id_retazo: int, command: UpdateRetazo) -> RetazoData:
+    def update_retazo(self, id_retazo: int, command: UpdateRetazo, *, id_usuario: int | None = None) -> RetazoData:
         identifier = _integer(id_retazo, "id_retazo")
         changes = _changes(command)
         if "codigo" in changes:
@@ -181,7 +200,13 @@ class InventoryService:
                 validate_tipo_espesor(self._repository, tipo, espesor)
             if "codigo" in changes and self._repository.retazo_codigo_exists(changes["codigo"], exclude_id=identifier):
                 raise InventoryConflictError("El código de retazo ya existe.")
-            return self._repository.save_retazo(replace(current, **changes))
+            updated = self._repository.save_retazo(replace(current, **changes))
+            if id_usuario is not None and updated.estado != current.estado:
+                self._repository.create_adjustment_movement(
+                    id_retazo=updated.id_retazo, tipo_evento="AJUSTE_ESTADO",
+                    motivo=f"Retazo marcado como {'activo' if updated.estado else 'inactivo'} manualmente.",
+                    id_usuario=_integer(id_usuario, "id_usuario"), cantidad_afectada=None)
+            return updated
 
     def get_retazo_origin(self, id_retazo: int) -> dict:
         identifier = _integer(id_retazo, "id_retazo")
