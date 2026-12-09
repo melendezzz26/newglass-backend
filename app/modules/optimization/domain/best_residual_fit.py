@@ -81,24 +81,37 @@ class BestResidualFitSelector:
         fragmented_cells = candidate.remaining_free_cells_after_placement - remnant_cells
         return -remnant_cells, fragmented_cells
 
+    orientation_mode = "quarter_turns"
+
     def select(self, candidates: Iterable[FeasibleCandidate]) -> FeasibleCandidate | None:
-        # One lazy pass that retains only two candidates: the best source in use
-        # and the first unused one. Unused sources are never scored.
-        best_in_use, best_key, first_unused = None, None, None
+        # One lazy pass that retains the best placement in a source in use and
+        # the best placement of the lowest-ranked unused source. Since 2026-12
+        # every quarter turn of a source competes, so M5 also chooses the
+        # orientation that leaves the largest recoverable rectangle.
+        best_in_use, best_key, first_unused, unused_key = None, None, None, None
         for candidate in candidates:
             if _in_use(candidate):
                 if best_in_use is None:
                     best_in_use = candidate
                     continue
                 # A score cannot affect selection when there is one feasible
-                # source in use. Compute it only once a second one competes.
+                # candidate in use. Compute it only once a second one competes.
                 if best_key is None:
                     best_key = self._score(best_in_use)
                 key = self._score(candidate)
                 if key < best_key:
                     best_in_use, best_key = candidate, key
-            elif first_unused is None or _tie_key(candidate) < _tie_key(first_unused):
-                first_unused = candidate
+            elif best_in_use is None:
+                # Opening a source: only the lowest upstream rank is eligible,
+                # as before; its orientations compete by the same residual score.
+                if first_unused is None or candidate.stock_rank < first_unused.stock_rank:
+                    first_unused, unused_key = candidate, None
+                elif candidate.stock_rank == first_unused.stock_rank:
+                    if unused_key is None:
+                        unused_key = self._score(first_unused)
+                    key = self._score(candidate)
+                    if key < unused_key:
+                        first_unused, unused_key = candidate, key
         return best_in_use if best_in_use is not None else first_unused
 
 
@@ -129,5 +142,6 @@ class BestResidualFitOptimizer:
             select=self.selector.select,
             checkpoint=checkpoint,
             on_visual=on_visual,
+            orientation_mode=self.selector.orientation_mode,
         )
         return BestResidualFitResult(problem=result.problem, placements=result.placements)

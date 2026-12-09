@@ -13,6 +13,7 @@ import math
 from pathlib import Path
 
 from app.modules.optimization.domain import packing
+from app.modules.optimization.domain.placement_scores import contact_cells
 from app.modules.optimization.domain.problem import MaterialSource
 from app.modules.optimization.domain.rotation import RasterCache
 from app.modules.optimization.domain.run_geometry import prepare_run_geometry
@@ -174,26 +175,35 @@ def trace_policy(result):
     for group in result.problem.groups:
         for unit in group.units:
             candidates, tier = [], None
+            # 2026-12: BF and WF compare every quarter turn of each source.
+            mode = 'first' if result.method == 'FF' else 'quarter_turns'
             for source in (MaterialSource.REMNANT, MaterialSource.SHEET):
                 candidates = list(packing._feasible_candidates(group, source, prepared.orientations(unit), prepared,
-                    layouts, result.problem.config, lambda: None))
+                    layouts, result.problem.config, lambda: None, orientation_mode=mode))
                 if candidates:
                     tier = source.value; break
-            def key(c):
-                score = c.remaining_free_cells_after_placement
-                return ((-score if result.method == 'WF' else score), c.stock_rank, c.orientation_rank, c.row, c.column)
             def tie(c):
                 return c.stock_rank, c.orientation_rank, c.row, c.column
+            def contact(c):
+                return contact_cells(c.layout, c.orientation.mask, c.row, c.column)
             if not candidates:
                 winner = None
             elif result.method == 'FF':
                 winner = candidates[0]
             elif result.method == 'WF':
-                # SPEC-TA-019 v2: best source already in use; otherwise lowest-rank unused one.
+                # SPEC-TA-019 v2: best source already in use (most capacity, then loosest
+                # placement); otherwise the lowest-rank unused source, loosest placement.
                 in_use = [c for c in candidates if any(c.layout.occupied)]
-                winner = min(in_use, key=key) if in_use else min(candidates, key=tie)
+                winner = (min(in_use, key=lambda c: (-c.remaining_free_cells_after_placement, contact(c), *tie(c)))
+                          if in_use else min(candidates, key=lambda c: (c.stock_rank, contact(c), *tie(c))))
             else:
-                winner = min(candidates, key=key)
+                # BF: tightest source (its best remaining capacity), then most contact.
+                capacity = {}
+                for c in candidates:
+                    capacity[c.stock.identity] = min(capacity.get(c.stock.identity, c.remaining_free_cells_after_placement),
+                                                     c.remaining_free_cells_after_placement)
+                winner = min(candidates, key=lambda c: (capacity[c.stock.identity], -contact(c),
+                                                        c.remaining_free_cells_after_placement, *tie(c)))
             placement = actual.get(unit.identity)
             assert (winner is None) == (placement is None)
             if winner:

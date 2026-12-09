@@ -73,7 +73,7 @@ def test_five_degree_operational_configuration_reaches_preparation():
     assert uow.runs.create.call_args.args[0].config.angular_step_deg == 5
 
 
-@pytest.mark.parametrize('optimizer', [FirstFitOptimizer, BestFitOptimizer, WorstFitOptimizer])
+@pytest.mark.parametrize('optimizer', [FirstFitOptimizer])
 def test_first_feasible_angle_is_70_not_90_for_pr64_geometry(optimizer):
     # Original failing PostgreSQL fixture, also protected without a database.
     cfg = OptimizationConfig(resolution_mm=1, margin_mm=0, separation_mm=0)
@@ -86,3 +86,14 @@ def test_first_feasible_angle_is_70_not_90_for_pr64_geometry(optimizer):
     assert all(p.geometry == dict(type='POLIGONO_CONVEXO', vertices_mm=(
         (0.939693, 0.0), (1.965753, 2.819078), (1.02606, 3.161098), (0.0, 0.34202),
     )) for p in result.placements)
+
+
+@pytest.mark.parametrize('optimizer', [BestFitOptimizer, WorstFitOptimizer])
+def test_best_fit_compares_quarter_turns_before_free_angles_for_pr64_geometry(optimizer):
+    """2026-12: BF and WF compare 0/90/180/270 first; 90 fits here, so they never tilt to 70."""
+    cfg = OptimizationConfig(resolution_mm=1, margin_mm=0, separation_mm=0)
+    sources = [stock(5, width=2, height=4, physical=i) for i in (1, 2)]
+    result = optimizer().optimize(problem([piece(width=3, height=1, quantity=2)], sources, cfg))
+    assert result.complete
+    assert [p.rotation_deg for p in result.placements] == [90, 90]
+    assert len(result.materials_used) == 1

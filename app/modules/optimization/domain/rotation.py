@@ -149,6 +149,27 @@ class _OrientationView:
                 masks_seen.add(prepared.mask)
                 yield OrientedUnit(self.unit, prepared)
 
+    def quarter_turns(self) -> Iterator[OrientedUnit]:
+        """Distinct masks for 0/90/180/270 degrees, when the angular step allows them.
+
+        Used by engines that compare canonical orientations instead of taking the
+        first feasible angle. Only these four angles are rasterized here.
+        """
+        masks_seen = set()
+        available = set(self.angles)
+        for angle in (Decimal(0), Decimal(90), Decimal(180), Decimal(270)):
+            if angle not in available:
+                continue
+            self.checkpoint()
+            try:
+                prepared = self.cache._orientation(self.unit, self.resolution, angle)
+            except RasterExtentExceeded:
+                continue
+            self.checkpoint()
+            if prepared.mask not in masks_seen:
+                masks_seen.add(prepared.mask)
+                yield OrientedUnit(self.unit, prepared)
+
     def next_angles(self, angle: Decimal, count: int) -> Iterator[OrientedUnit]:
         """Inspect at most count raw following angles; callers deduplicate masks."""
         start = self.angles.index(angle) + 1

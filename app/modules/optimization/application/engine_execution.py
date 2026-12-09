@@ -2,6 +2,7 @@
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
+from hashlib import sha256
 from time import perf_counter_ns
 from typing import Literal
 
@@ -12,7 +13,7 @@ from ..domain.beam_search import BeamSearchLimits, BeamSearchOutcome, BeamSearch
 from ..domain.hole_filling import HoleFillingLimits
 from ..domain.metrics import ResidualPolicy, ResidualPolicyVersion, ResidualRectangle, calculate_metrics
 from ..domain.packing import FirstFitEvent
-from ..domain.problem import OptimizationProblem, OptimizationResult, decimal_value
+from ..domain.problem import MaterialSource, OptimizationProblem, OptimizationResult, decimal_value
 from ..domain.visual_events import VisualEvent
 
 
@@ -46,6 +47,28 @@ class AdaptedExecution:
     beam_outcome: BeamSearchOutcome | None = None
     observer_error_type: str | None = None
     error_type: str | None = None
+
+
+def layout_statistics(result: OptimizationResult) -> dict[str, int]:
+    """Counters that let a person tell engines apart on the same input (2026-12).
+
+    layout_signature is a 28-bit digest of the exact placements (piece, source,
+    x, y, angle). Two executions with the same value produced the same cutting
+    layout; the UI can say so instead of showing two "different" engines that
+    agree. The other counters summarize decisions that differ between engines.
+    """
+    placements = result.placements
+    digest = sha256(repr(sorted(
+        (placement.piece.identity, placement.stock.identity, str(placement.x_mm), str(placement.y_mm),
+         str(placement.rotation_deg)) for placement in placements)).encode()).hexdigest()
+    sources = result.materials_used
+    return dict(
+        layout_signature=int(digest[:7], 16),
+        layout_rotated_units=sum(1 for placement in placements if placement.rotation_deg % 360 != 0),
+        layout_tilted_units=sum(1 for placement in placements if placement.rotation_deg % 90 != 0),
+        layout_sources_used=len(sources),
+        layout_remnants_used=sum(1 for stock in sources if stock.source is MaterialSource.REMNANT),
+    )
 
 
 class EngineExecutionAdapter:
@@ -128,6 +151,8 @@ class EngineExecutionAdapter:
             check()
             elapsed = max(0, (perf_counter_ns() - started - observation_ns) // 1_000_000)
             result = replace(result, computation_time_ms=elapsed)
+            if result.placements:
+                diagnostic = replace(diagnostic, statistics={**diagnostic.statistics, **layout_statistics(result)})
             payload = ExecutionPayloadV2(method=self.method, result=result, diagnostic=diagnostic,
                                          residual_policy=policy)
             observe("final_layout", result, "FINAL_REPLAY")

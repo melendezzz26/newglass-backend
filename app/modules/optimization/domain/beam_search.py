@@ -26,6 +26,12 @@ class BeamSearchLimits:
     # Bound work BEFORE scoring; None reproduces the historical enumeration.
     # Both policies are native Beam Search and never complete with another engine.
     candidate_limit: int | None = 12
+    # Anytime policy (2026-12): once this fraction of `seconds` has elapsed,
+    # the remaining units are decided by the same Beam Search scoring with one
+    # node and a few children, so a large order finishes instead of stopping
+    # at TIME_LIMIT with a partial layout. None keeps the historical behaviour.
+    narrow_after_fraction: float | None = 0.5
+    narrow_candidate_limit: int = 4
 
     def __post_init__(self):
         if self.width not in (2, 3, 4):
@@ -38,6 +44,10 @@ class BeamSearchLimits:
             raise ValueError("positions_per_orientation must be 1 or 2.")
         if not 0 < self.seconds <= 900:
             raise ValueError("seconds must be between zero and 900.")
+        if self.narrow_after_fraction is not None and not 0 < self.narrow_after_fraction <= 1:
+            raise ValueError("narrow_after_fraction must be None or in (0, 1].")
+        if type(self.narrow_candidate_limit) is not int or not 1 <= self.narrow_candidate_limit <= 128:
+            raise ValueError("narrow_candidate_limit must be an integer between 1 and 128.")
         if self.candidate_limit is not None and (
             type(self.candidate_limit) is not int or not 1 <= self.candidate_limit <= 128
         ):
@@ -134,7 +144,13 @@ class BeamSearchOptimizer:
         external_check = checkpoint or (lambda: None)
         started = perf_counter()
         stats = dict(expansions=0, geometry_probes=0, parents=0,
-                     alternatives_pruned=0, max_frontier=1, completed_levels=0)
+                     alternatives_pruned=0, max_frontier=1, completed_levels=0,
+                     narrowed_at_level=0)
+        # Active search shape; narrowed once by the anytime policy.
+        active = dict(width=limits.width, children=limits.children_per_parent,
+                      candidates=limits.candidate_limit)
+        narrow_at = (None if limits.narrow_after_fraction is None
+                     else limits.seconds * limits.narrow_after_fraction)
 
         def check():
             external_check()
@@ -193,6 +209,16 @@ class BeamSearchOptimizer:
         orientation_scratch = 65536 + 1024 * int((Decimal(360) /
             problem.config.angular_step_deg).to_integral_value(rounding="ROUND_CEILING"))
 
+        def narrow(frontier, cause):
+            # Keep the best partial node and decide the remaining units with
+            # the same score, one node and a few children. Diagnostics record
+            # the level and the cause; the result is still Beam Search's own.
+            stats["narrowed_at_level"] = stats["completed_levels"] + 1
+            stats[cause] = 1
+            active.update(width=1, children=1, candidates=min(
+                limits.narrow_candidate_limit, active["candidates"] or limits.narrow_candidate_limit))
+            return sorted(frontier, key=lambda candidate: candidate.score)[:1]
+
         def progress():
             if on_progress is not None:
                 on_progress(BeamSearchProgress(
@@ -250,7 +276,7 @@ class BeamSearchOptimizer:
                     trace=node.trace + ((1, -1, -1, -1, -1),),
                 )
                 return
-            bounded = limits.candidate_limit is not None
+            bounded = active["candidates"] is not None
             if bounded:
                 # Empty physical units sharing the same immutable layout are
                 # symmetric. Keep the earliest rank, without discarding any
@@ -272,7 +298,7 @@ class BeamSearchOptimizer:
                              for stock, found in tier for index, oriented in enumerate(orientations))
             generated = 0
             for stock, found, orientation_index, oriented in proposals:
-                if bounded and generated >= limits.candidate_limit:
+                if bounded and generated >= active["candidates"]:
                     return
                 rank = ranks[stock.identity]
                 layout = node.layouts[rank]
@@ -290,7 +316,7 @@ class BeamSearchOptimizer:
                     if last is not None and last != first:
                         positions.append(last)
                 for row, column in positions:
-                    if bounded and generated >= limits.candidate_limit:
+                    if bounded and generated >= active["candidates"]:
                         return
                     generated += 1
                     check()
@@ -332,19 +358,35 @@ class BeamSearchOptimizer:
                     emit("piece_started", group, unit)
                     # Orientation indexes in the score cache belong to this unit.
                     empty_scores.clear()
-                    pool = []
-                    for node in beam:
-                        check()
-                        stats["parents"] += 1
-                        children = []
-                        for child in successors(node, group, unit):
-                            children.append(child)
-                            children.sort(key=lambda candidate: candidate.score)
-                            if len(children) > limits.children_per_parent:
-                                children.pop()
-                                stats["alternatives_pruned"] += 1
-                        pool = sorted(pool + children, key=lambda candidate: candidate.score)
-                        pool = pool[:limits.width]
+                    if (narrow_at is not None and not stats["narrowed_at_level"]
+                            and perf_counter() - started >= narrow_at):
+                        beam = narrow(beam, "narrowed_by_time")
+                    while True:
+                        pool = []
+                        try:
+                            for node in beam:
+                                check()
+                                stats["parents"] += 1
+                                children = []
+                                for child in successors(node, group, unit):
+                                    children.append(child)
+                                    children.sort(key=lambda candidate: candidate.score)
+                                    if len(children) > active["children"]:
+                                        children.pop()
+                                        stats["alternatives_pruned"] += 1
+                                pool = sorted(pool + children, key=lambda candidate: candidate.score)
+                                pool = pool[:active["width"]]
+                        except StateMemoryLimit:
+                            # Anytime policy: a full frontier no longer fits the
+                            # state budget. Retry this unit once with one node;
+                            # if even that does not fit, stop as before.
+                            if stats["narrowed_at_level"] or limits.narrow_after_fraction is None:
+                                raise
+                            children = []
+                            pool = []
+                            beam = narrow(beam, "narrowed_by_memory")
+                            continue
+                        break
                     beam = pool
                     stats["completed_levels"] += 1
                     stats["max_frontier"] = max(stats["max_frontier"], len(beam))

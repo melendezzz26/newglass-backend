@@ -14,6 +14,7 @@ from app.modules.optimization.application.engine_execution import EngineExecutio
 from experiments.sprint2_quality.validate import validate
 from experiments.optimization.loader import build_problem
 from tests.unit.optimization.test_first_fit import config, problem, stock
+from app.modules.optimization.domain.hole_filling import HoleFillingLimits
 from tests.unit.optimization.test_preparation import piece
 from tests.unit.optimization.test_worst_fit import candidate
 from app.modules.optimization.domain.worst_fit import WorstFitSelector
@@ -64,7 +65,8 @@ def test_hf_real_pocket_statistics_and_final_decision():
     from tests.unit.optimization.test_hole_filling import product_problem, assert_pocket_connected_component_is_interior
     from app.modules.optimization.domain.first_fit import FirstFitOptimizer
     sample = product_problem()
-    optimizer = HoleFillingOptimizer()
+    # Certified pockets are exercised with the historical pocket-only rule.
+    optimizer = HoleFillingOptimizer(HoleFillingLimits(fill_rule=0))
     result = optimizer.optimize(sample)
     baseline = FirstFitOptimizer().optimize(sample)
     stats = optimizer.stats
