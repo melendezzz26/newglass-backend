@@ -66,7 +66,13 @@ def seed(scenario):
             role = Rol(nombre=f'E2E-{name}-{suffix}')
             db.add(role); db.flush()
             db.add_all(RolPermiso(id_rol=role.id_rol, id_permiso=permission_ids[code]) for code in codes)
-            dni = str(80000000 + secrets.randbelow(19999999))
+            # Under the advisory lock above: draw again until neither the DNI nor
+            # the derived username exists (two of ~150 seeds collided before).
+            while True:
+                dni = str(80000000 + secrets.randbelow(19999999))
+                if not db.scalar(sa.select(Usuario.id_usuario).where(
+                        (Usuario.dni == dni) | (Usuario.usuario == f'E{dni}'))):
+                    break
             user = Usuario(dni=dni, nombres='Integracion', apellidos=name,
                 usuario=f'E{dni}', password_hash=hash_password('Integration-test-2026!'),
                 id_rol=role.id_rol, fecha_creacion=now)
