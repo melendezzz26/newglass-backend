@@ -37,7 +37,7 @@ class FakeInventoryService:
             id_tipo_vidrio=data.id_tipo_vidrio
         )
 
-    def update_plancha(self, id_plancha, data):
+    def update_plancha(self, id_plancha, data, id_usuario=None):
         from app.modules.inventory.domain.exceptions import InventoryNotFoundError
         if id_plancha == 999:
             raise InventoryNotFoundError("Not found")
@@ -65,7 +65,7 @@ class FakeInventoryService:
             id_tipo_vidrio=data.id_tipo_vidrio, id_ejecucion_origen=None
         )
 
-    def update_retazo(self, id_retazo, data):
+    def update_retazo(self, id_retazo, data, id_usuario=None):
         return RetazoData(
             id_retazo=id_retazo, codigo=data.codigo if data.codigo is not None else "UPDATED", espesor_mm=Decimal("4"),
             geometria=data.geometria if data.geometria is not None else {"type": "RECTANGULO", "width_mm": 100, "height_mm": 100},
@@ -270,3 +270,21 @@ def test_hu014_openapi_responses_and_success_schemas():
             variant.get("properties", {}).get("detail", {}).get("type") == "string"
             for variant in validation_variants
         )
+
+
+@pytest.mark.parametrize("field, value", [
+    ("ancho_mm", 100000000), ("alto_mm", "100000000.00"), ("ancho_mm", "10.123"),
+    ("espesor_mm", "1000"), ("espesor_mm", "5.25"), ("cantidad", 2147483648),
+])
+def test_planchas_fuera_de_los_limites_de_la_base_responden_422(field, value):
+    """Las columnas son Numeric(10,2), Numeric(4,1) e int4: fuera de rango es 422, no 500."""
+    headers = {"Authorization": f"Bearer {make_token('Administrador')}"}
+    body = {"ancho_mm": 1000, "alto_mm": 500, "espesor_mm": 5, "cantidad": 2, "id_tipo_vidrio": 1, field: value}
+    assert client.post("/api/inventory/planchas", json=body, headers=headers).status_code == 422
+    assert client.patch("/api/inventory/planchas/1", json={field: value}, headers=headers).status_code == 422
+
+
+def test_planchas_en_el_limite_de_la_base_se_aceptan():
+    headers = {"Authorization": f"Bearer {make_token('Administrador')}"}
+    body = {"ancho_mm": "99999999.99", "alto_mm": 500, "espesor_mm": 5, "cantidad": 2147483647, "id_tipo_vidrio": 1}
+    assert client.post("/api/inventory/planchas", json=body, headers=headers).status_code == 201

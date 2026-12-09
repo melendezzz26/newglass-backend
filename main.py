@@ -8,6 +8,7 @@ from app.shared.observability.api_docs import install_api_docs
 from app.shared.observability.health import router as health_router
 from app.shared.security import SecurityHeadersMiddleware
 from app.shared.security.validation_errors import sanitized_validation_handler
+from app.shared.http_errors import install_database_error_handlers
 
 from app.modules.authentication.presentation.router import router as authentication_router
 from app.modules.inventory.presentation.router import router as inventory_router
@@ -17,6 +18,7 @@ from app.modules.orders.presentation.router import router as orders_router
 from app.modules.clients.presentation.router import router as clients_router
 from app.modules.optimization.presentation.admission_gate import OptimizationAdmissionGate
 from app.modules.optimization.presentation.router import router as optimization_router
+from app.modules.events.presentation.router import router as events_router
 
 @asynccontextmanager
 async def lifespan(app):
@@ -42,6 +44,8 @@ install_api_docs(app)
 
 # TA-041: los errores 422 de validación nunca devuelven los datos enviados (p. ej., la contraseña).
 app.add_exception_handler(RequestValidationError, sanitized_validation_handler)
+# NG-08: pool agotado o base caída => 503 con Retry-After, nunca 500.
+install_database_error_handlers(app)
 
 # Run inside CORS and security headers, before an admission handler can write.
 app.add_middleware(OptimizationAdmissionGate)
@@ -50,8 +54,8 @@ app.add_middleware(
     allow_origins=cors_origins(),
     allow_credentials=False,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "PUT"],
-    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
-    expose_headers=["Location", "X-Comparison-Recovery"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "If-None-Match"],
+    expose_headers=["Location", "X-Comparison-Recovery", "ETag", "Retry-After"],
 )
 
 # Hardening defensivo: cabeceras HTTP de seguridad recomendadas por OWASP
@@ -70,6 +74,8 @@ app.include_router(orders_router)
 # Rutas de consulta y alta de clientes (HU-012 T02)
 app.include_router(clients_router)
 app.include_router(optimization_router)
+# Notificaciones del servidor (SSE): sustituyen el sondeo de pedidos cada 15 s.
+app.include_router(events_router)
 app.include_router(health_router)
 
 

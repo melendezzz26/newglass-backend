@@ -20,10 +20,10 @@ def validate_persisted_piece(piece: dict) -> None:
         raise ValueError("La forma y geometría persistidas no coinciden.")
     shape = geometry["type"]
     if shape == "RECTANGULO" and set(geometry) == {"type", "width_mm", "height_mm"}:
-        GeometryValidator.validate_rectangle(geometry["width_mm"], geometry["height_mm"])
+        GeometryValidator.validate_rectangle(geometry["width_mm"], geometry["height_mm"], entry=False)
     elif shape == "CIRCUNFERENCIA" and set(geometry) == {"type", "radius_mm"}:
-        GeometryValidator.validate_circle(geometry["radius_mm"])
+        GeometryValidator.validate_circle(geometry["radius_mm"], entry=False)
     elif shape == "POLIGONO_CONVEXO" and set(geometry) == {"type", "vertices_mm"}:
-        GeometryValidator.validate_convex_polygon(geometry["vertices_mm"])
+        GeometryValidator.validate_convex_polygon(geometry["vertices_mm"], entry=False)
     else:
         raise ValueError("La geometría persistida no corresponde al formato canónico soportado.")

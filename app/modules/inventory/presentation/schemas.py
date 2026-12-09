@@ -14,7 +14,17 @@ TipoEventoHistorial = Literal[
     "BAJA_ERROR_REGISTRO",
     "BAJA_RETIRO",
     "CONSUMO_OPTIMIZACION",
+    "AJUSTE_CANTIDAD",
+    "AJUSTE_ESTADO",
 ]
+
+# Límites técnicos de las columnas: Numeric(10,2) para medidas,
+# Numeric(4,1) para espesores e Integer (int4) para cantidades. Sin ellos un
+# valor fuera de rango llega a PostgreSQL y vuelve como 500 en lugar de 422.
+MAX_MEDIDA_MM = Decimal("99999999.99")
+MAX_ESPESOR_MM = Decimal("999.9")
+MAX_CANTIDAD = 2_147_483_647
+
 
 class BaseSchema(BaseModel):
     model_config = {"extra": "forbid"}
@@ -93,12 +103,12 @@ class TipoVidrioResponse(BaseSchema):
 
 class Rectangulo(BaseSchema):
     type: Literal["RECTANGULO"]
-    width_mm: Decimal = Field(gt=0)
-    height_mm: Decimal = Field(gt=0)
+    width_mm: Decimal = Field(gt=0, le=MAX_MEDIDA_MM, decimal_places=2)
+    height_mm: Decimal = Field(gt=0, le=MAX_MEDIDA_MM, decimal_places=2)
 
 class Circunferencia(BaseSchema):
     type: Literal["CIRCUNFERENCIA"]
-    radius_mm: Decimal = Field(gt=0)
+    radius_mm: Decimal = Field(gt=0, le=MAX_MEDIDA_MM, decimal_places=2)
 
 class PoligonoConvexo(BaseSchema):
     type: Literal["POLIGONO_CONVEXO"]
@@ -118,17 +128,17 @@ Geometria = Annotated[
 # --- Planchas ---
 
 class PlanchaCreate(BaseSchema):
-    ancho_mm: Decimal = Field(gt=0)
-    alto_mm: Decimal = Field(gt=0)
-    espesor_mm: Decimal = Field(gt=0)
-    cantidad: int = Field(gt=0)
+    ancho_mm: Decimal = Field(gt=0, le=MAX_MEDIDA_MM, decimal_places=2)
+    alto_mm: Decimal = Field(gt=0, le=MAX_MEDIDA_MM, decimal_places=2)
+    espesor_mm: Decimal = Field(gt=0, le=MAX_ESPESOR_MM, decimal_places=1)
+    cantidad: int = Field(gt=0, le=MAX_CANTIDAD)
     id_tipo_vidrio: int
 
 class PlanchaPatch(BaseSchema):
-    ancho_mm: Decimal | None = Field(None, gt=0)
-    alto_mm: Decimal | None = Field(None, gt=0)
-    espesor_mm: Decimal | None = Field(None, gt=0)
-    cantidad: int | None = Field(None, ge=0)
+    ancho_mm: Decimal | None = Field(None, gt=0, le=MAX_MEDIDA_MM, decimal_places=2)
+    alto_mm: Decimal | None = Field(None, gt=0, le=MAX_MEDIDA_MM, decimal_places=2)
+    espesor_mm: Decimal | None = Field(None, gt=0, le=MAX_ESPESOR_MM, decimal_places=1)
+    cantidad: int | None = Field(None, ge=0, le=MAX_CANTIDAD)
     estado: bool | None = None
     id_tipo_vidrio: int | None = None
 
@@ -146,13 +156,13 @@ class PlanchaResponse(BaseSchema):
 
 class RetazoCreate(BaseSchema):
     codigo: str = Field(max_length=40)
-    espesor_mm: Decimal = Field(gt=0)
+    espesor_mm: Decimal = Field(gt=0, le=MAX_ESPESOR_MM, decimal_places=1)
     geometria: Geometria
     id_tipo_vidrio: int
 
 class RetazoPatch(BaseSchema):
     codigo: str | None = Field(None, max_length=40)
-    espesor_mm: Decimal | None = Field(None, gt=0)
+    espesor_mm: Decimal | None = Field(None, gt=0, le=MAX_ESPESOR_MM, decimal_places=1)
     geometria: Geometria | None = None
     estado: bool | None = None
     id_tipo_vidrio: int | None = None

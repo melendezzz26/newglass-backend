@@ -37,4 +37,5 @@ class SqlAlchemyUserReader:
             role=role_name,
             is_active=bool(user.estado),
             password_hash=user.password_hash,
+            session_version=user.sesion_version or 0,
         )

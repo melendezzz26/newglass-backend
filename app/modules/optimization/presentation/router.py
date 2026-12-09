@@ -71,3 +71,5 @@ from .comparison_routes import router as comparison_router  # noqa: E402
 router.include_router(comparison_router)
 from .comparison_v2_routes import router as comparison_v2_router  # noqa: E402
 router.include_router(comparison_v2_router)
+from .admin_routes import router as admin_router  # noqa: E402
+router.include_router(admin_router)

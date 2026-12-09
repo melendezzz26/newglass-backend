@@ -18,6 +18,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     BigInteger,
+    Identity,
     event,
     func,
     text,
@@ -82,6 +83,9 @@ class Usuario(Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     estado: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     fecha_creacion: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # NG-22: se incrementa al cambiar contraseña, rol o estado, o al cerrar todas
+    # las sesiones; un token emitido con otra versión deja de ser válido.
+    sesion_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0", default=0)
 
     id_rol: Mapped[int] = mapped_column(
         ForeignKey("roles.id_rol"),
@@ -501,7 +505,8 @@ class OptimizacionPedido(Base):
     pedido: Mapped["Pedido"] = relationship(back_populates="optimizacion_vinculos")
 
 
-_EVENTOS_MOVIMIENTO_INVENTARIO = "'BAJA_ROTURA', 'BAJA_MERMA', 'BAJA_ERROR_REGISTRO', 'BAJA_RETIRO', 'CONSUMO_OPTIMIZACION'"
+_EVENTOS_MOVIMIENTO_INVENTARIO = ("'BAJA_ROTURA', 'BAJA_MERMA', 'BAJA_ERROR_REGISTRO', 'BAJA_RETIRO', "
+                                  "'CONSUMO_OPTIMIZACION', 'AJUSTE_CANTIDAD', 'AJUSTE_ESTADO'")
 _EVENTOS_BAJA_MANUAL = (
     "'BAJA_ROTURA', 'BAJA_MERMA', 'BAJA_ERROR_REGISTRO', 'BAJA_RETIRO'"
 )
@@ -741,3 +746,81 @@ class IntentoLogin(Base):
     inicio_ventana: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     bloqueado_hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class AuditoriaOperacion(Base):
+    """NG-06/NG-11: traza de las intervenciones sobre trabajos de optimización.
+
+    Cada liberación manual (operador o Administrador) o automática de un trabajo
+    bloqueado, y cada devolución de pedidos ajenos a PENDIENTE, deja una fila con
+    quién, cuándo, por qué y el estado previo. No se borra ni se edita.
+    """
+
+    __tablename__ = "auditoria_operaciones"
+    __table_args__ = (
+        CheckConstraint(
+            "accion IN ('LIBERAR_BLOQUEADO', 'LIBERACION_AUTOMATICA', 'LIBERAR_PEDIDOS')",
+            name="ck_auditoria_operaciones_accion",
+        ),
+        CheckConstraint("length(trim(motivo)) >= 5", name="ck_auditoria_operaciones_motivo"),
+        Index("ix_auditoria_operaciones_optimizacion", "id_optimizacion", "fecha"),
+        Index("ix_auditoria_operaciones_usuario", "id_usuario"),
+    )
+
+    id_auditoria: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id_optimizacion: Mapped[int] = mapped_column(
+        ForeignKey("optimizaciones.id_optimizacion", name="fk_auditoria_operaciones_optimizacion"), nullable=False)
+    accion: Mapped[str] = mapped_column(String(30), nullable=False)
+    motivo: Mapped[str] = mapped_column(Text, nullable=False)
+    operador: Mapped[str] = mapped_column(String(100), nullable=False)
+    id_usuario: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id_usuario", name="fk_auditoria_operaciones_usuario"), nullable=True)
+    estado_anterior: Mapped[str] = mapped_column(String(30), nullable=False)
+    detalle: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'"))
+    fecha: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class EventoSistema(Base):
+    """Bandeja de eventos para GET /api/events (SSE). La llenan disparadores de PostgreSQL."""
+    __tablename__ = "eventos_sistema"
+    __table_args__ = (
+        CheckConstraint("canal IN ('pedido', 'comparacion', 'inventario')", name="ck_eventos_sistema_canal"),
+        Index("ix_eventos_sistema_fecha", "fecha"),
+    )
+
+    id_evento: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), Identity(always=False),
+                                           primary_key=True)
+    canal: Mapped[str] = mapped_column(String(20), nullable=False)
+    datos: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    fecha: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+# NG-20: índices sobre claves foráneas (16 sin índice en la base real) y sobre
+# los filtros del camino caliente del worker. Se declaran aquí para no reordenar
+# los __table_args__ históricos; Alembic los compara igual.
+FOREIGN_KEY_INDEXES = (
+    Index("ix_rol_permisos_permiso", RolPermiso.id_permiso),
+    Index("ix_usuarios_rol", Usuario.id_rol),
+    Index("ix_configuraciones_usuario_creacion", Configuracion.id_usuario_creacion),
+    Index("ix_pedidos_usuario_registro", Pedido.id_usuario_registro),
+    Index("ix_pedidos_cliente", Pedido.id_cliente),
+    Index("ix_optimizaciones_ejecucion_seleccionada", Optimizacion.id_ejecucion_seleccionada),
+    Index("ix_optimizaciones_configuracion", Optimizacion.id_configuracion),
+    Index("ix_piezas_pedido", Pieza.id_pedido),
+    Index("ix_piezas_tipo_espesor", Pieza.id_tipo_vidrio, Pieza.espesor_mm),
+    Index("ix_optimization_progress_streams_execution", OptimizationProgressStream.active_execution_id),
+    Index("ix_retazos_ejecucion_origen", Retazo.id_ejecucion_origen),
+    Index("ix_materiales_utilizados_plancha", MaterialUtilizado.id_plancha),
+    Index("ix_materiales_utilizados_retazo", MaterialUtilizado.id_retazo),
+    Index("ix_movimientos_inventario_optimizacion", MovimientoInventario.id_optimizacion),
+    Index("ix_movimientos_inventario_usuario", MovimientoInventario.id_usuario),
+    Index("ix_optimization_progress_events_execution", OptimizationProgressEvent.execution_id),
+)
+HOT_PATH_INDEXES = (
+    # untracked_open() y require_legacy_admission() en cada reclamo del worker.
+    Index("ix_optimizaciones_en_ejecucion", Optimizacion.id_optimizacion,
+          postgresql_where=text("estado = 'EN_EJECUCION'")),
+    # block_stale() y blocked(): trabajos con plaza, consultados en cada ciclo.
+    Index("ix_optimization_worker_active", OptimizationWorkerJob.state, OptimizationWorkerJob.heartbeat_at,
+          postgresql_where=text("state IN ('RUNNING', 'RECOVERY_BLOCKED')")),
+)

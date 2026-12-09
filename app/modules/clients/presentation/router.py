@@ -78,8 +78,8 @@ def create_client(
 
 @router.get("", response_model=list[ClientResponse])
 def list_clients(
-    document: str | None = Query(default=None, description="Número de documento exacto."),
-    query: str | None = Query(default=None, description="Parte del nombre, sin distinguir mayúsculas."),
+    document: str | None = Query(default=None, max_length=20, description="Número de documento exacto."),
+    query: str | None = Query(default=None, max_length=150, description="Parte del nombre, sin distinguir mayúsculas."),
     repository: ClientRepository = Depends(get_client_repository),
         _=Depends(require_permission("orders.view")),
 ):

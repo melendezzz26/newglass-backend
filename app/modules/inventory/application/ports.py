@@ -62,6 +62,11 @@ class InventoryRepository(GlassCatalog, Protocol):
         observacion: str | None, id_usuario: int, cantidad_afectada: int,
     ) -> MovimientoInventarioData: ...
 
+    def create_adjustment_movement(
+        self, *, id_plancha: int | None = None, id_retazo: int | None = None, tipo_evento: str,
+        motivo: str, id_usuario: int, cantidad_afectada: int | None,
+    ) -> MovimientoInventarioData: ...
+
     def create_plancha(self, *, ancho_mm: Decimal, alto_mm: Decimal,
                        espesor_mm: Decimal, cantidad: int, estado: bool,
                        fecha_registro: datetime, id_tipo_vidrio: int) -> PlanchaData: ...
