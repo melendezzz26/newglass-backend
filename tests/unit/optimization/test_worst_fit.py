@@ -105,7 +105,9 @@ def test_tie_preserves_upstream_stock_rank_not_id_order():
 
 @pytest.mark.parametrize("used_at", [None, (3, 5)], ids=["unused", "in-use"])
 @pytest.mark.parametrize("field", ["stock_rank", "orientation_rank", "row", "column"])
-def test_selector_uses_all_approved_tiebreaks(field, used_at):
+def test_selector_uses_all_approved_tiebreaks(field, used_at, monkeypatch):
+    # 2026-12: contact (looseness) comes before the ranks; equalize it to test the ranks.
+    monkeypatch.setattr("app.modules.optimization.domain.worst_fit.contact_cells", lambda *args: 0)
     earlier = candidate(used_at=used_at)
     later = replace(earlier, **{field: 1})
     assert WorstFitSelector().select(iter([later, earlier])) is earlier
@@ -350,3 +352,10 @@ def test_first_fit_does_not_score_or_evaluate_later_sources():
             result = FirstFitOptimizer().optimize(problem(candidates=[stock(1), stock(2)]))
     assert result.placements[0].stock.material_id == 1 and result.method == "FF"
     assert material.call_count == 1
+
+
+def test_selector_prefers_the_loosest_placement_before_ranks():
+    earlier = candidate(used_at=(3, 5))
+    later = replace(earlier, row=1)
+    # Row 0 touches the top border; row 1 does not, so WF takes the looser one.
+    assert WorstFitSelector().select(iter([earlier, later])) is later
