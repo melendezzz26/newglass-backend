@@ -25,6 +25,7 @@ from .dependencies import (
     get_client_ip,
     get_clock,
     get_current_user,
+    get_database_session,
     get_login_attempt_policy,
     get_login_attempt_store,
     get_permission_reader,
@@ -87,7 +88,7 @@ def login(
         raise HTTPException(status.HTTP_403_FORBIDDEN, INACTIVE_ACCOUNT_MESSAGE)
 
     return LoginResponse(
-        access_token=create_access_token(user.user_id, user.username, user.role),
+        access_token=create_access_token(user.user_id, user.username, user.role, user.session_version),
         usuario=PublicUser(
             id_usuario=user.user_id,
             username=user.username,
@@ -110,3 +111,14 @@ def me(
         rol=user.role,
         permisos=sorted(permission_reader.permissions_for_role(user.role)),
     )
+
+
+@router.post("/logout-all", status_code=status.HTTP_204_NO_CONTENT)
+def logout_all(
+    user: AuthenticatedUser = Depends(get_current_user),
+    db=Depends(get_database_session),
+):
+    """NG-22: invalida todos los tokens de la cuenta (por ejemplo, tras perder un equipo)."""
+    from app.modules.authentication.infrastructure.sqlalchemy_session_revoker import SqlAlchemySessionRevoker
+
+    SqlAlchemySessionRevoker(db).revoke_all(user.user_id)

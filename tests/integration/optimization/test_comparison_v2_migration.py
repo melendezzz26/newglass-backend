@@ -94,6 +94,9 @@ def test_upgrade_preserves_historical_ff_snapshot1_and_comparison_snapshot2(sess
     assert downgrade(engine, PREVIOUS).returncode == 0  # Compatible three-engine history is allowed.
     assert history_bytes(engine) == before and revision(engine) == PREVIOUS
     assert upgrade(engine, REVISION).returncode == 0
+    # La base del módulo vuelve a head: el ORM vigente (p. ej. usuarios.sesion_version
+    # de s3ops01a001) lo usan las fixtures de las pruebas siguientes.
+    assert upgrade(engine, "head").returncode == 0
 
 
 @pytest.mark.parametrize("incompatible", ["aggregate_v2", "new_method", "result_v3"])
@@ -124,3 +127,4 @@ def test_downgrade_rejects_incompatible_data_before_any_schema_change(session_fa
     assert result.returncode != 0 and "antes de DDL" in result.stderr
     assert revision(engine) == REVISION
     assert schema_snapshot(engine, tables) == before_schema and history_bytes(engine) == before_data
+    assert upgrade(engine, "head").returncode == 0  # Deja la base del módulo en el ORM vigente.

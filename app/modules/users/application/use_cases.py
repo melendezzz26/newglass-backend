@@ -1,6 +1,8 @@
 """Casos de uso de gestión de usuarios. No conocen FastAPI ni SQLAlchemy."""
 from app.modules.users.domain.errors import (
+    AdministratorRoleForbiddenError,
     DuplicateDniError,
+    LastAdministratorError,
     RoleNotFoundError,
     SelfModificationError,
     UserNotFoundError,
@@ -15,6 +17,13 @@ from app.modules.users.domain.user import NewUser, Role, User, UserChanges
 
 from .dto import CreateUserData, UpdateUserData
 from .ports import Clock, PasswordHasher, UserRepository
+
+
+ADMINISTRATOR_ROLE = "Administrador"
+
+
+def _is_administrator_role(repository: UserRepository, role_id: int) -> bool:
+    return any(role.role_id == role_id and role.name == ADMINISTRATOR_ROLE for role in repository.list_roles())
 
 
 def list_roles(*, repository: UserRepository) -> list[Role]:
@@ -38,8 +47,13 @@ def create_user(
     repository: UserRepository,
     hash_password: PasswordHasher,
     now: Clock,
+    can_manage_administrators: bool = True,
 ) -> User:
-    """Valida los datos, genera el usuario de acceso y guarda la cuenta activa."""
+    """Valida los datos, genera el usuario de acceso y guarda la cuenta activa.
+
+    NG-23: con ``can_manage_administrators=False`` (quien no tiene users.admins)
+    no se puede crear una cuenta con el rol Administrador.
+    """
     first_names = normalize_name(data.first_names, "nombres")
     last_names = normalize_name(data.last_names, "apellidos")
     dni = validate_dni(data.dni)
@@ -48,6 +62,8 @@ def create_user(
 
     if not repository.role_exists(data.role_id):
         raise RoleNotFoundError("El rol indicado no existe.")
+    if not can_manage_administrators and _is_administrator_role(repository, data.role_id):
+        raise AdministratorRoleForbiddenError()
     if repository.dni_exists(dni):
         raise DuplicateDniError()
 
@@ -71,8 +87,13 @@ def update_user(
     acting_user_id: int,
     repository: UserRepository,
     hash_password: PasswordHasher,
+    can_manage_administrators: bool = True,
 ) -> User:
     """Modifica nombres, apellidos, rol, contraseña o estado.
+
+    NG-23: sin users.admins no se puede asignar el rol Administrador ni modificar
+    a un Administrador existente; nadie puede dejar el sistema sin un
+    Administrador activo.
 
     El DNI y el usuario de acceso no forman parte de los datos modificables.
     """
@@ -92,6 +113,17 @@ def update_user(
         changes_own_role = data.role_id is not None and data.role_id != user.role_id
         if deactivates_self or changes_own_role:
             raise SelfModificationError()
+
+    target_is_admin = _is_administrator_role(repository, user.role_id)
+    becomes_admin = data.role_id is not None and _is_administrator_role(repository, data.role_id)
+    if not can_manage_administrators and (target_is_admin or becomes_admin):
+        raise AdministratorRoleForbiddenError()
+    removes_admin = target_is_admin and user.is_active and (
+        data.is_active is False or (data.role_id is not None and not becomes_admin))
+    if removes_admin:
+        active_admins = [u for u in repository.list_users() if u.is_active and u.role_name == ADMINISTRATOR_ROLE]
+        if len(active_admins) <= 1:
+            raise LastAdministratorError()
 
     return repository.update(
         user_id,

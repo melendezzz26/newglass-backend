@@ -1,6 +1,6 @@
 """TA-QA-006: matriz de seguridad rol × ruta protegida (SPEC §5.2, CA-01 a CA-03).
 
-Cubre las 66 rutas protegidas con los tres roles reales y sus permisos de la
+Cubre las 70 rutas protegidas con los tres roles reales y sus permisos de la
 asignación inicial (ASIGNACION_INICIAL), leídos en memoria:
 - cada ruta declara el permiso de la matriz (RN-06);
 - sin token responde 401 (RN-01);
@@ -37,6 +37,7 @@ OPT = "/api/optimization"
 # (método, ruta concreta, permiso exigido o None si solo exige sesión, ruta crítica)
 ROUTES = [
     ("GET", "/api/auth/me", None, False),
+    ("POST", "/api/auth/logout-all", None, False),
     # Usuarios y roles
     ("GET", "/api/users", "users.view", True),
     ("GET", "/api/users/roles", "users.view", True),
@@ -110,6 +111,10 @@ ROUTES = [
     ("GET", f"{OPT}/comparisons-v2/1/events", "optimization.view", False),
     ("GET", f"{OPT}/comparisons-v2/1/executions/1/visual", "optimization.view", False),
     ("GET", f"{OPT}/comparisons-v2/1/executions/1/visual/masks/{MASK}", "optimization.view", False),
+    # Supervisión administrativa (NG-06/NG-11)
+    ("GET", f"{OPT}/admin/jobs", "optimization.supervise", False),
+    ("POST", f"{OPT}/admin/comparisons/1/release-blocked", "optimization.supervise", True),
+    ("POST", f"{OPT}/admin/comparisons/1/release-orders", "optimization.supervise", True),
 ]
 
 # Matriz §5.2 de la SPEC: roles que pasan la autorización con cada permiso.
@@ -132,7 +137,11 @@ EXPECTED_ROLES = {
     "optimization.view": EVERYONE,
     "optimization.execute": ADMIN_AND_OPERATOR,
     "optimization.confirm": ADMIN_AND_OPERATOR,
+    "optimization.supervise": ADMIN_ONLY,
+    "users.admins": ADMIN_ONLY,
 }
+# Permisos que amplían lo que otra ruta permite y no protegen una ruta propia.
+CAPABILITY_PERMISSIONS = {"users.admins"}
 
 # Marcas de información interna que nunca deben llegar al cliente (RN-05).
 INTERNAL_MARKERS = ("Traceback", 'File "', "sqlalchemy", "psycopg", "SELECT ")
@@ -145,7 +154,7 @@ def route_id(route) -> str:
 
 def uses_run_permission(path: str) -> bool:
     """Las rutas de runs y comparisons usan run_permission y el formato de RunRoute."""
-    return path.startswith((f"{OPT}/runs", f"{OPT}/comparisons"))
+    return path.startswith((f"{OPT}/runs", f"{OPT}/comparisons", f"{OPT}/admin"))
 
 
 def expected_error(path: str, code: str, message: str) -> dict:
@@ -317,14 +326,14 @@ def is_protected(route) -> bool:
 # --- Coherencia de la matriz con la SPEC y con ASIGNACION_INICIAL ---
 
 def test_matrix_has_the_totals_of_the_spec():
-    """Matriz con FF durable, con 29 rutas críticas y 46 rechazos."""
-    assert len(ROUTES) == 66
-    assert len({(method, path) for method, path, *_ in ROUTES}) == 66
-    assert sum(critical for *_, critical in ROUTES) == 29
+    """Matriz con FF durable y supervisión: 31 rutas críticas y 52 rechazos."""
+    assert len(ROUTES) == 70
+    assert len({(method, path) for method, path, *_ in ROUTES}) == 70
+    assert sum(critical for *_, critical in ROUTES) == 31
     denied = {role: sum(role not in EXPECTED_ROLES[permission] for _, _, permission, _ in ROUTES)
               for role in ROLES}
-    assert denied == {ADMIN: 0, WAREHOUSE: 31, OPERATOR: 15}
-    assert {permission for _, _, permission, _ in ROUTES} - {None} == CODIGOS
+    assert denied == {ADMIN: 0, WAREHOUSE: 34, OPERATOR: 18}
+    assert {permission for _, _, permission, _ in ROUTES} - {None} == CODIGOS - CAPABILITY_PERMISSIONS
 
 
 def test_expected_roles_are_the_initial_assignment():
@@ -341,7 +350,7 @@ def test_matrix_covers_exactly_the_protected_routes_of_the_app():
     protected = {(method, resolved_path)
                  for resolved_path, route in resolved_api_routes() if is_protected(route)
                  for method in route.methods}
-    assert len(protected) == 66, sorted(protected)
+    assert len(protected) == 70, sorted(protected)
     matrix = {(method, matching_route(method, path)[0]) for method, path, *_ in ROUTES}
     assert matrix == protected
 

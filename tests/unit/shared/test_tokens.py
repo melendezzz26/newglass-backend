@@ -42,7 +42,8 @@ def test_token_expires_after_the_configured_minutes():
 
 def test_token_does_not_carry_personal_data():
     payload = decode_access_token(create_access_token(7, "F71234567", "Operario"))
-    assert set(payload) == {"sub", "username", "rol", "exp"}
+    # NG-22: "iat" and the session version "sv" are not personal data.
+    assert set(payload) == {"sub", "username", "rol", "exp", "iat", "sv"}
 
 
 def test_expired_token_is_rejected():

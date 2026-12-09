@@ -11,11 +11,12 @@ from app.core.permissions import (
 )
 
 MIGRATION = Path(__file__).resolve().parents[3] / "alembic/versions/s1rbac01a2b3_s1_rbac_permisos.py"
+OPERATIONS = Path(__file__).resolve().parents[3] / "alembic/versions/s3ops01a001_operacion_y_endurecimiento.py"
 
 
 def test_catalog_codes_are_unique_and_follow_module_action_format():
     codes = [permission.code for permission in CATALOGO]
-    assert len(codes) == len(set(codes)) == len(CODIGOS) == 13
+    assert len(codes) == len(set(codes)) == len(CODIGOS) == 15
     for permission in CATALOGO:
         # Mismas reglas que los CHECK de la tabla permisos.
         assert re.fullmatch(r"[a-z]+\.[a-z]+", permission.code)
@@ -49,7 +50,9 @@ def test_initial_assignment_keeps_previous_access_of_each_role():
 def test_migration_data_matches_catalog_and_initial_assignment():
     """La migración guarda sus datos literales; aquí se comprueba que no se desalineen."""
     migration = runpy.run_path(str(MIGRATION))
-    assert {(p.code, p.module, p.description) for p in CATALOGO} == set(migration["PERMISOS"])
-    assert {role: set(codes) for role, codes in migration["ASIGNACION_INICIAL"].items()} == {
-        role: set(codes) for role, codes in ASIGNACION_INICIAL.items()
-    }
+    added = runpy.run_path(str(OPERATIONS))["PERMISSIONS"]
+    assert {(p.code, p.module, p.description) for p in CATALOGO} == set(migration["PERMISOS"]) | set(added)
+    initial = {role: set(codes) for role, codes in migration["ASIGNACION_INICIAL"].items()}
+    # s3ops01a001 grants its new permissions only to the Administrator.
+    initial["Administrador"] |= {code for code, _, _ in added}
+    assert initial == {role: set(codes) for role, codes in ASIGNACION_INICIAL.items()}

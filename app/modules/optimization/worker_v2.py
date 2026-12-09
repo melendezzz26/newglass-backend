@@ -28,13 +28,44 @@ from .infrastructure.isolated_worker import IsolatedWorker
 from .infrastructure.parallel_lab import ParallelLab
 from .infrastructure.process_worker import ProcessWorker
 from .infrastructure.worker_profiles import ISOLATED_PROFILE, MAX_WORKER_SLOTS, PROCESS_PROFILE
-from .infrastructure.worker_jobs import (configure_isolated_capacity, configure_lab_capacity, enable_pilot,
-                                       execution_policy, require_pilot)
+from .infrastructure.worker_jobs import (RecoveredClaim, WorkerClaim, configure_isolated_capacity,
+                                       configure_lab_capacity, enable_pilot, execution_policy, require_pilot)
+from .infrastructure.worker_jobs import Job as WorkerJobRow
+from .infrastructure.stale_release import auto_release_stale
 from .infrastructure.worker_recovery import recover_abandoned_ff, recover_abandoned_v2
 from .presentation.comparison_queue_v2 import finish_waiting, queue_limits
 from .presentation.comparison_supervision_v2 import ComparisonV2Coordinator, SupervisedJob
 
 logger = logging.getLogger(__name__)
+
+
+def _seconds(name, default, *, minimum, maximum):
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        raise RuntimeError(f"{name} debe ser un número de segundos.") from None
+    if not minimum <= value <= maximum:
+        raise RuntimeError(f"{name} debe estar entre {minimum} y {maximum} segundos.")
+    return value
+
+
+# NG-18: un worker ocioso consultaba la cola 4 veces por segundo (98 % de las
+# sentencias medidas en la base real). Con espera exponencial de 0,25 s a 2 s
+# en reposo se reduce unas 8 veces; con un trabajo activo el bucle sigue a
+# 0,25 s para ver la cancelación, pero el heartbeat escribe cada segundo.
+LOOP_SECONDS = .25
+IDLE_MAX_SECONDS = _seconds("NEWGLASS_WORKER_IDLE_MAX_SECONDS", 2.0, minimum=.25, maximum=10)
+HEARTBEAT_SECONDS = _seconds("NEWGLASS_WORKER_HEARTBEAT_SECONDS", 1.0, minimum=.25, maximum=3)
+# NG-19: con un margen > 0, un fallo transitorio de la base ya no cancela el
+# cálculo; solo se cancela si no hubo ningún heartbeat exitoso durante ese
+# margen (< 10 s, el límite tras el que otro proceso bloquea el trabajo).
+# Por defecto 0 = comportamiento contractual vigente (cancelar al primer fallo,
+# cubierto por test_comparison_v2_http_restart). Se activa con la variable
+# tras validar las pruebas de caída de la base en la fase de pruebas.
+HEARTBEAT_GRACE_SECONDS = _seconds("NEWGLASS_WORKER_HEARTBEAT_GRACE_SECONDS", 0.0, minimum=0, maximum=9)
 
 
 def cpu_ms():
@@ -150,18 +181,32 @@ class SeparatedComparisonWorker(ComparisonV2Coordinator):
         standalone = isinstance(job, DurableFFWork)
         identifier = job.identifier if standalone else job.comparison.comparison_id
         if job.thread is not None and job.thread.is_alive():
+            now = monotonic()
+            last_ok = getattr(job, "heartbeat_ok_at", None)
+            if last_ok is None:
+                last_ok = job.heartbeat_ok_at = getattr(job, "started_wall", now)
+            if now - getattr(job, "heartbeat_sent_at", 0) < HEARTBEAT_SECONDS:
+                return
+            job.heartbeat_sent_at = now
             try:
                 with self.uow() as tx:
                     tx.session.execute(text("SET LOCAL lock_timeout = '250ms'"))
                     cancelled = tx.worker_jobs.heartbeat(identifier, job.claim)
             except SnapshotConflict:
                 return  # The supervisor may be committing another result.
-            except (RunError, SQLAlchemyError):
+            except RunError:
+                job.cancel.set()  # Ownership is lost: never keep computing for a fenced claim.
+                raise
+            except SQLAlchemyError:
+                if monotonic() - last_ok < HEARTBEAT_GRACE_SECONDS:
+                    logger.warning("worker_v2_heartbeat_retry comparison_id=%s", identifier)
+                    return
                 job.cancel.set()
                 raise
+            job.heartbeat_ok_at = monotonic()
             if cancelled:
                 job.cancel.set()
-        elif standalone or self._close(job):
+        elif standalone or self._close_once(job) or self._close_after_own_block(job):
             report = job.runner.last_report or {}
             label = "worker_ff_returned id" if standalone else "worker_v2_closed comparison_id"
             logger.info("%s=%s wall_ms=%s cpu_ms=%s peak_rss_bytes=%s pool_limit=%s",
@@ -170,6 +215,44 @@ class SeparatedComparisonWorker(ComparisonV2Coordinator):
             if not standalone:
                 job.dispose()
             self.job = None
+
+    def _close_once(self, job):
+        if not hasattr(job, "error_before_close"):
+            job.error_before_close = job.error_type  # _close overwrites it on failure.
+        return self._close(job)
+
+    def _close_after_own_block(self, job):
+        """NG-07: close our own job after the database blocked it during an outage.
+
+        When PostgreSQL is unreachable for longer than HEARTBEAT_LIMIT, another
+        process marks the job RECOVERY_BLOCKED and this owner's normal claim is
+        refused forever, so the worker never claimed again. Here the owner is
+        alive, has joined its supervisor thread and ``_close`` already verified
+        its engine processes stopped. It may therefore close with a recovery
+        claim for the SAME token and generation: the fencing check still
+        rejects any other owner or generation.
+        """
+        if job.closed.is_set() or job.unsafe is False or not isinstance(job.claim, WorkerClaim) \
+                or isinstance(job.claim, RecoveredClaim):
+            return False
+        if job.thread is not None and job.thread.is_alive():
+            return False
+        report = job.runner.last_report
+        if report is not None and not report.get("all_workers_stopped"):
+            return False
+        try:
+            with self.uow() as tx:
+                row = tx.session.get(WorkerJobRow, job.comparison.comparison_id)
+                own = (row is not None and row.state == "RECOVERY_BLOCKED"
+                       and (row.owner_token, row.generation) == (job.claim.token, job.claim.generation))
+        except SQLAlchemyError:
+            return False
+        if not own:
+            return False
+        logger.warning("worker_v2_self_recovery comparison_id=%s", job.comparison.comparison_id)
+        job.claim = RecoveredClaim(job.claim.token, job.claim.generation)
+        job.unsafe, job.error_type = False, getattr(job, "error_before_close", None)
+        return self._close(job)
 
     def serve(self, stop):
         with self.uow() as tx:
@@ -195,6 +278,8 @@ class SeparatedComparisonWorker(ComparisonV2Coordinator):
         sample_at = monotonic()
         registration_at = monotonic()
         healthy = True
+        idle_delay = LOOP_SECONDS
+        release_at = monotonic()
         try:
             while True:
                 if stop.is_set():
@@ -232,10 +317,18 @@ class SeparatedComparisonWorker(ComparisonV2Coordinator):
                             tx.session.execute(text("SET LOCAL lock_timeout = '250ms'"))
                             tx.worker_jobs.block_stale()
                             tx.worker_jobs.progress.purge_expired()
+                    if self.job is None and monotonic() >= release_at:
+                        # NG-06: free slots held by owners that vanished on another dyno.
+                        release_at = monotonic() + 30
+                        with self.uow() as tx:
+                            tx.session.execute(text("SET LOCAL lock_timeout = '250ms'"))
+                            auto_release_stale(tx)
                     if self.job is not None:
+                        idle_delay = LOOP_SECONDS
                         self._observe_claim(self.job)
                     elif self.max_active and healthy:
                         self._start_claimed()
+                        idle_delay = LOOP_SECONDS if self.job is not None else min(idle_delay * 2, IDLE_MAX_SECONDS)
                 except (OptimizerBusy, SnapshotConflict):
                     pass
                 except (RunError, SQLAlchemyError) as error:
@@ -245,9 +338,9 @@ class SeparatedComparisonWorker(ComparisonV2Coordinator):
                         break
                 if stop.is_set():
                     # Pulse ownership during orderly cancellation until a verified close.
-                    sleep(.25)
+                    sleep(LOOP_SECONDS)
                 else:
-                    stop.wait(.25)
+                    stop.wait(idle_delay if self.job is None else LOOP_SECONDS)
         finally:
             if isinstance(self.job, DurableFFWork):
                 self.job.cancel.set()

@@ -10,6 +10,7 @@ class AuthenticatedUser:
     username: str
     full_name: str
     role: str
+    session_version: int = 0
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,7 @@ class UserAccount:
     is_active: bool
     # repr=False evita que el hash aparezca si el objeto se imprime o se registra.
     password_hash: str = field(repr=False)
+    session_version: int = 0
 
     def to_authenticated_user(self) -> AuthenticatedUser:
         return AuthenticatedUser(
@@ -30,4 +32,5 @@ class UserAccount:
             username=self.username,
             full_name=self.full_name,
             role=self.role,
+            session_version=self.session_version,
         )

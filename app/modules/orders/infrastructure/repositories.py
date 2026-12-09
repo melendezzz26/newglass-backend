@@ -184,6 +184,10 @@ class SQLAlchemyOrderRepository(OrderRepositoryPort):
                 )
                 self.session.add(nueva_pieza)
 
+            # Touch the order row so the database trigger publishes one
+            # "actualizado" event (GET /api/events) for the whole edit.
+            self.session.execute(update(Pedido).where(Pedido.id_pedido == id_pedido)
+                                 .values(estado=Pedido.estado))
             self.session.commit()
             return OrderMutationResult.UPDATED
         except Exception:

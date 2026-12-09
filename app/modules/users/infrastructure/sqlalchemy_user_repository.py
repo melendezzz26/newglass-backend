@@ -70,8 +70,19 @@ class SqlAlchemyUserRepository:
             usuario.password_hash = changes.password_hash
         if changes.is_active is not None:
             usuario.estado = changes.is_active
+        # NG-22: una contraseña nueva o una desactivación invalidan los tokens
+        # anteriores. Un cambio de rol no: el rol ya se relee en cada petición.
+        changed = self._changed(usuario)
+        if "password_hash" in changed or ("estado" in changed and not usuario.estado):
+            usuario.sesion_version = (usuario.sesion_version or 0) + 1
         self._session.commit()
         return self._require(user_id)
+
+    @staticmethod
+    def _changed(usuario: Usuario) -> set[str]:
+        from sqlalchemy import inspect
+        state = inspect(usuario)
+        return {attribute.key for attribute in state.attrs if attribute.history.has_changes()}
 
     @staticmethod
     def _select_users():

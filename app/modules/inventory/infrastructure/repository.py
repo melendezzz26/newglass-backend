@@ -279,6 +279,21 @@ class SqlAlchemyInventoryRepository:
         session.refresh(row)
         return self._to_movement(row)
 
+    def create_adjustment_movement(
+        self, *, id_plancha: int | None = None, id_retazo: int | None = None, tipo_evento: str,
+        motivo: str, id_usuario: int, cantidad_afectada: int | None,
+    ) -> MovimientoInventarioData:
+        """NG-59: deja en el historial cada edición manual de cantidad o estado."""
+        session = self._require_session()
+        row = MovimientoInventario(
+            id_plancha=id_plancha, id_retazo=id_retazo, tipo_evento=tipo_evento, motivo=motivo,
+            observacion=None, id_usuario=id_usuario, id_optimizacion=None, cantidad_afectada=cantidad_afectada,
+        )
+        session.add(row)
+        session.flush()
+        session.refresh(row)
+        return self._to_movement(row)
+
     def create_plancha(self, *, ancho_mm: Decimal, alto_mm: Decimal,
                        espesor_mm: Decimal, cantidad: int, estado: bool,
                        fecha_registro: datetime, id_tipo_vidrio: int) -> PlanchaData:

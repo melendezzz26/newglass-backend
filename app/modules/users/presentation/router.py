@@ -10,7 +10,11 @@ from app.modules.authentication.domain.user import AuthenticatedUser
 from app.modules.users.application import use_cases
 from app.modules.users.application.dto import CreateUserData, UpdateUserData
 from app.modules.users.application.ports import UserRepository
+from app.modules.authentication.application.ports import PermissionReader
+from app.modules.authentication.presentation.dependencies import get_permission_reader
 from app.modules.users.domain.errors import (
+    AdministratorRoleForbiddenError,
+    LastAdministratorError,
     DuplicateDniError,
     InvalidUserDataError,
     SelfModificationError,
@@ -49,6 +53,16 @@ def domain_errors_as_http():
         )
     except UserNotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Usuario no encontrado.")
+    except AdministratorRoleForbiddenError:
+        raise HTTPException(status.HTTP_403_FORBIDDEN,
+                            "Solo quien tiene el permiso de administrar Administradores puede crear o modificar esa cuenta.")
+    except LastAdministratorError:
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            "Debe quedar al menos un Administrador activo en el sistema.")
+
+
+def _can_manage_administrators(user: AuthenticatedUser, reader: PermissionReader) -> bool:
+    return reader.role_has_permission(user.role, "users.admins")
 
 
 @router.get("/roles", response_model=list[RoleResponse])
@@ -63,7 +77,8 @@ def list_roles(
 def create_user(
     data: UserCreateRequest,
     repository: UserRepository = Depends(get_user_repository),
-    _=Depends(require_user_management),
+    acting_user: AuthenticatedUser = Depends(require_user_management),
+    permission_reader: PermissionReader = Depends(get_permission_reader),
 ):
     with domain_errors_as_http():
         user = use_cases.create_user(
@@ -77,6 +92,7 @@ def create_user(
             repository=repository,
             hash_password=hash_password,
             now=_utc_now,
+            can_manage_administrators=_can_manage_administrators(acting_user, permission_reader),
         )
     return UserResponse.from_domain(user)
 
@@ -105,6 +121,7 @@ def update_user(
     data: UserUpdateRequest,
     repository: UserRepository = Depends(get_user_repository),
     acting_user: AuthenticatedUser = Depends(require_user_management),
+    permission_reader: PermissionReader = Depends(get_permission_reader),
 ):
     with domain_errors_as_http():
         user = use_cases.update_user(
@@ -119,5 +136,6 @@ def update_user(
             acting_user_id=acting_user.user_id,
             repository=repository,
             hash_password=hash_password,
+            can_manage_administrators=_can_manage_administrators(acting_user, permission_reader),
         )
     return UserResponse.from_domain(user)

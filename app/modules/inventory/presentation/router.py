@@ -143,7 +143,7 @@ def update_plancha(
     id_plancha: int,
     data: PlanchaPatch,
     service: InventoryService = Depends(get_inventory_service),
-    _ = Depends(require_permission("inventory.manage"))
+    user = Depends(require_permission("inventory.manage"))
 ):
     dump = data.model_dump(exclude_unset=True)
     if not dump:
@@ -157,7 +157,7 @@ def update_plancha(
         cantidad=dump.get("cantidad"), estado=dump.get("estado"), id_tipo_vidrio=dump.get("id_tipo_vidrio")
     )
     with handle_domain_exceptions():
-        return service.update_plancha(id_plancha, dto)
+        return service.update_plancha(id_plancha, dto, id_usuario=user.user_id)
 
 
 @router.post(
@@ -267,7 +267,7 @@ def update_retazo(
     id_retazo: int,
     data: RetazoPatch,
     service: InventoryService = Depends(get_inventory_service),
-    _ = Depends(require_permission("inventory.manage"))
+    user = Depends(require_permission("inventory.manage"))
 ):
     dump = data.model_dump(exclude_unset=True)
     if not dump:
@@ -285,7 +285,7 @@ def update_retazo(
         geometria=geometria, estado=dump.get("estado"), id_tipo_vidrio=dump.get("id_tipo_vidrio")
     )
     with handle_domain_exceptions():
-        return service.update_retazo(id_retazo, dto)
+        return service.update_retazo(id_retazo, dto, id_usuario=user.user_id)
 
 
 @router.post(

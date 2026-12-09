@@ -287,3 +287,42 @@ def test_administrator_can_deactivate_another_administrator(repository):
     admin = create(repository, role_id=ADMIN_ROLE.role_id)
     other = create(repository, dni="70000002", role_id=ADMIN_ROLE.role_id)
     assert update(repository, other.user_id, acting_user_id=admin.user_id, is_active=False).is_active is False
+
+
+# --- NG-23: crear o asignar Administradores exige users.admins ---
+
+def test_without_users_admins_an_administrator_cannot_be_created(repository):
+    from app.modules.users.domain.errors import AdministratorRoleForbiddenError
+    with pytest.raises(AdministratorRoleForbiddenError):
+        create_user(valid_data(role_id=ADMIN_ROLE.role_id), repository=repository, hash_password=fake_hash,
+                    now=lambda: FIXED_NOW, can_manage_administrators=False)
+    assert repository.users == {}
+
+
+def test_without_users_admins_nobody_can_be_promoted_or_an_admin_be_edited(repository):
+    from app.modules.users.domain.errors import AdministratorRoleForbiddenError
+    admin = create(repository, role_id=ADMIN_ROLE.role_id)
+    operator = create(repository, dni="70000002")
+    for target, changes in ((operator, {"role_id": ADMIN_ROLE.role_id}), (admin, {"is_active": False})):
+        with pytest.raises(AdministratorRoleForbiddenError):
+            update_user(target.user_id, UpdateUserData(**changes), acting_user_id=999, repository=repository,
+                        hash_password=fake_hash, can_manage_administrators=False)
+    assert repository.users[operator.user_id].role_id == OPERATOR_ROLE.role_id
+    assert repository.users[admin.user_id].is_active is True
+
+
+def test_without_users_admins_ordinary_users_are_still_managed(repository):
+    operator = create_user(valid_data(), repository=repository, hash_password=fake_hash, now=lambda: FIXED_NOW,
+                           can_manage_administrators=False)
+    assert update_user(operator.user_id, UpdateUserData(first_names="Otro"), acting_user_id=999,
+                       repository=repository, hash_password=fake_hash,
+                       can_manage_administrators=False).first_names == "Otro"
+
+
+@pytest.mark.parametrize("changes", [{"is_active": False}, {"role_id": OPERATOR_ROLE.role_id}])
+def test_the_last_active_administrator_cannot_be_removed(repository, changes):
+    from app.modules.users.domain.errors import LastAdministratorError
+    admin = create(repository, role_id=ADMIN_ROLE.role_id)
+    with pytest.raises(LastAdministratorError):
+        update(repository, admin.user_id, acting_user_id=999, **changes)
+    assert repository.users[admin.user_id].role_id == ADMIN_ROLE.role_id

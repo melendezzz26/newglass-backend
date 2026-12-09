@@ -1,7 +1,7 @@
 """Casos de uso de autenticación con un lector de cuentas simulado (SPEC-HU-001)."""
 import pytest
 
-from app.modules.authentication.application.use_cases import authenticate, get_active_user
+from app.modules.authentication.application.use_cases import DUMMY_PASSWORD_HASH, authenticate, get_active_user
 from app.modules.authentication.domain.errors import (
     InactiveAccountError,
     InvalidCredentialsError,
@@ -71,12 +71,17 @@ def test_unknown_user_is_rejected_with_the_same_error():
         login(FakeUserReader())
 
 
-def test_password_is_not_checked_when_the_user_does_not_exist():
-    def fail_if_called(password, password_hash):
-        raise AssertionError("no debe verificarse una contraseña sin cuenta")
+def test_unknown_user_still_pays_one_password_check_against_a_fixed_hash():
+    """NG-24: same bcrypt cost for existing and unknown accounts; a match never authenticates."""
+    calls = []
+
+    def always_matches(password, password_hash):
+        calls.append(password_hash)
+        return True
 
     with pytest.raises(InvalidCredentialsError):
-        authenticate(USERNAME, "correcta", user_reader=FakeUserReader(), verify_password=fail_if_called)
+        authenticate(USERNAME, "correcta", user_reader=FakeUserReader(), verify_password=always_matches)
+    assert calls == [DUMMY_PASSWORD_HASH]
 
 
 def test_inactive_account_with_correct_password_is_rejected():
