@@ -12,6 +12,7 @@
   pg_notify('newglass_eventos'). Alimenta GET /api/events (Server-Sent
   Events), que sustituye el sondeo de pedidos cada 15 s. Los disparadores
   cubren todas las rutas de escritura, incluido el worker.
+- clientes: CHECK (NOT VALID) de DNI de 8 dígitos, RUC de 11 y teléfono de 9.
 - RLS activado en todas las tablas de public y sin privilegios para anon y
   authenticated (defensa en profundidad en Supabase; el backend es dueño de las
   tablas y no se ve afectado).
@@ -121,6 +122,16 @@ EVENT_TRIGGERS = (
 )
 
 
+CLIENT_CHECKS = (
+    ("ck_clientes_documento",
+     "(tipo_documento IS NULL AND numero_documento IS NULL) OR "
+     "(tipo_documento = 'DNI' AND numero_documento ~ '^[0-9]{8}$') OR "
+     "(tipo_documento = 'RUC' AND numero_documento ~ '^[0-9]{11}$')"),
+    ("ck_clientes_telefono", "telefono IS NULL OR telefono ~ '^[0-9]{9}$'"),
+    ("ck_clientes_nombre", "length(btrim(nombre_razon_social)) BETWEEN 1 AND 150"),
+)
+
+
 def upgrade():
     op.execute("SET LOCAL lock_timeout = '5s'")
     op.add_column("usuarios", sa.Column("sesion_version", sa.Integer(), nullable=False, server_default="0"))
@@ -169,6 +180,12 @@ def upgrade():
             "AND rp.id_permiso = p.id_permiso)"
         ).bindparams(code=code))
 
+    # Profesor (02/12): DNI/RUC y teléfono solo con dígitos también en la base.
+    # NOT VALID: se exige a filas nuevas o editadas sin bloquear por datos de
+    # prueba antiguos; scripts/ o el hilo de limpieza pueden validarlas luego.
+    for name, condition in CLIENT_CHECKS:
+        op.execute(f"ALTER TABLE clientes ADD CONSTRAINT {name} CHECK ({condition}) NOT VALID")
+
     # Profesor (02/12) y NG-18: notificaciones del servidor en vez de sondeo.
     op.create_table(
         "eventos_sistema",
@@ -201,6 +218,8 @@ def upgrade():
 
 def downgrade():
     op.execute("SET LOCAL lock_timeout = '5s'")
+    for name, _ in CLIENT_CHECKS:
+        op.execute(f"ALTER TABLE clientes DROP CONSTRAINT IF EXISTS {name}")
     for table, trigger in EVENT_TRIGGER_NAMES:
         op.execute(f"DROP TRIGGER IF EXISTS {trigger} ON {table}")
     op.execute("DROP FUNCTION IF EXISTS newglass_evento_pedido(), newglass_evento_optimizacion(), "

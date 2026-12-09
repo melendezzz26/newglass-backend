@@ -12,9 +12,13 @@ class InputSchema(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+# piezas.espesor_mm es NUMERIC(4, 1): fuera de rango sería un 500, no un 422.
+Thickness = Annotated[float, Field(strict=True, gt=0, le=999.9, allow_inf_nan=False)]
+
+
 class PieceInput(InputSchema):
     id_tipo_vidrio: PositiveId
-    espesor_mm: PositiveNumber
+    espesor_mm: Thickness
 
 
 class RectanguloSchema(PieceInput):
@@ -33,7 +37,7 @@ class CircunferenciaSchema(PieceInput):
 class PoligonoConvexoSchema(PieceInput):
     tipo_forma: Literal["POLIGONO_CONVEXO"]
     cantidad: PositiveId
-    vertices_mm: list[Annotated[list[Coordinate], Field(min_length=2, max_length=2)]] = Field(min_length=3)
+    vertices_mm: list[Annotated[list[Coordinate], Field(min_length=2, max_length=2)]] = Field(min_length=3, max_length=128)
 
 
 PiezaSchema = Annotated[
@@ -43,7 +47,8 @@ PiezaSchema = Annotated[
 
 
 class UpdateOrderRequest(InputSchema):
-    piezas: list[PiezaSchema] = Field(min_length=1)
+    # Cada línea tiene al menos 1 unidad y el pedido admite 500 en total.
+    piezas: list[PiezaSchema] = Field(min_length=1, max_length=500)
 
 
 class CreateOrderRequest(UpdateOrderRequest):

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, StrictStr
+from pydantic import BaseModel, Field, StrictStr
 
 from app.modules.clients.domain.client import Client
 
@@ -8,10 +8,10 @@ from app.modules.clients.domain.client import Client
 class ClientCreateRequest(BaseModel):
     model_config = {"extra": "forbid"}
 
-    nombre_razon_social: StrictStr
-    tipo_documento: StrictStr
-    numero_documento: StrictStr
-    telefono: StrictStr | None = None
+    nombre_razon_social: StrictStr = Field(max_length=150)
+    tipo_documento: StrictStr = Field(max_length=10)
+    numero_documento: StrictStr = Field(max_length=20)
+    telefono: StrictStr | None = Field(default=None, max_length=20)
 
 
 class ClientResponse(BaseModel):

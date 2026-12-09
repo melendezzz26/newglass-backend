@@ -452,3 +452,47 @@ def test_pending_list_supports_conditional_polling_with_etag(client, authenticat
     changed = client.get("/api/orders?estado=PENDIENTE&limit=100", headers={**headers, "If-None-Match": etag})
     assert changed.status_code == 200 and changed.headers["etag"] != etag
     assert changed.json()["total"] == 2
+
+
+# --- Retroalimentación del profesor (02/12): límites también en el backend ---
+
+@pytest.mark.parametrize("index, change, message", [
+    (0, {"cantidad": 501}, "entre 1 y 500"),
+    (1, {"width_mm": 4000.5}, "como máximo 4000 mm"),
+    (1, {"height_mm": 1e9}, "como máximo 4000 mm"),
+    (2, {"radius_mm": 2000.5}, "como máximo 4000 mm"),
+    (0, {"vertices_mm": [[0, 0], [4001, 0], [4001, 10], [0, 10]]}, "como máximo 4000 mm"),
+    (1, {"espesor_mm": 1000}, None),
+])
+def test_out_of_range_pieces_answer_422_with_a_clear_message(client, authenticated, session_factory,
+                                                              index, change, message):
+    payload = deepcopy(PAYLOAD)
+    payload["piezas"][index].update(change)
+    response = client.post("/api/orders", json=payload, headers=authenticated[1])
+    assert response.status_code == 422, response.text
+    if message is not None:
+        assert message in response.text
+    with session_factory() as db:
+        assert db.scalar(select(func.count()).select_from(Pedido)) == 0
+
+
+def test_an_order_over_500_units_in_total_is_rejected(client, authenticated, session_factory):
+    payload = deepcopy(PAYLOAD)
+    payload["piezas"][0]["cantidad"] = 498  # 498 + 2 + 1 = 501
+    response = client.post("/api/orders", json=payload, headers=authenticated[1])
+    assert response.status_code == 422 and "500 unidades" in response.text
+
+
+def test_pieces_exactly_at_the_limits_are_accepted(client, authenticated):
+    payload = deepcopy(PAYLOAD)
+    payload["piezas"][0].update(cantidad=497, vertices_mm=[[0, 0], [4000, 0], [4000, 10], [0, 10]])
+    payload["piezas"][1].update(width_mm=4000, height_mm=4000)
+    payload["piezas"][2].update(radius_mm=2000)
+    response = client.post("/api/orders", json=payload, headers=authenticated[1])
+    assert response.status_code == 201, response.text
+
+
+def test_piece_extent_matches_the_optimizer_raster_limit():
+    from app.modules.optimization.domain.rotation import INTERNAL_MAX_DIMENSION_MM
+    from app.modules.orders.domain.limits import MAX_PIECE_EXTENT_MM
+    assert MAX_PIECE_EXTENT_MM == INTERNAL_MAX_DIMENSION_MM

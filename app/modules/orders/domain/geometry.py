@@ -2,6 +2,8 @@ import math
 from typing import List
 from decimal import Decimal, ROUND_HALF_UP
 
+from .limits import MAX_PIECE_EXTENT_MM
+
 
 def finite_number(value):
     return type(value) in (int, float) and math.isfinite(value)
@@ -17,17 +19,25 @@ def storable_area(area):
     return area
 
 
+def within_extent(*extents):
+    if any(extent > MAX_PIECE_EXTENT_MM for extent in extents):
+        raise ValueError(f"Cada medida de la pieza debe ser como máximo {MAX_PIECE_EXTENT_MM} mm "
+                         "(ancho, alto o diámetro).")
+
+
 class GeometryValidator:
     @staticmethod
     def validate_rectangle(width_mm: float, height_mm: float) -> float:
         if not finite_number(width_mm) or not finite_number(height_mm) or width_mm <= 0 or height_mm <= 0:
             raise ValueError("Las dimensiones del rectángulo deben ser positivas.")
+        within_extent(width_mm, height_mm)
         return storable_area(width_mm * height_mm)
 
     @staticmethod
     def validate_circle(radius_mm: float) -> float:
         if not finite_number(radius_mm) or radius_mm <= 0:
             raise ValueError("El radio de la circunferencia debe ser positivo.")
+        within_extent(2 * radius_mm)
         return storable_area(math.pi * radius_mm * radius_mm)
 
     @staticmethod
@@ -41,6 +51,8 @@ class GeometryValidator:
                 raise ValueError("Cada vértice debe ser una lista de 2 coordenadas [x, y].")
             if not finite_number(v[0]) or not finite_number(v[1]):
                 raise ValueError("Las coordenadas deben ser números finitos.")
+        within_extent(max(v[0] for v in vertices) - min(v[0] for v in vertices),
+                      max(v[1] for v in vertices) - min(v[1] for v in vertices))
 
         n = len(vertices)
 

@@ -222,3 +222,11 @@ def test_openapi_documents_own_schemas_and_bearer_protection(client):
     }
     assert schemas["ClientCreateRequest"]["additionalProperties"] is False
     assert set(schemas["ClientResponse"]["properties"]) == FIELDS
+
+
+def test_overlong_name_and_search_are_422_without_writes(client, authenticated, session_factory):
+    response = client.post("/api/clients", json=PAYLOAD | {"nombre_razon_social": "A" * 151}, headers=authenticated[1])
+    assert response.status_code == 422
+    assert client.get("/api/clients", params={"query": "a" * 151}, headers=authenticated[1]).status_code == 422
+    with session_factory() as session:
+        assert session.scalar(select(func.count()).select_from(Cliente)) == 0
