@@ -126,7 +126,9 @@ def test_invalid_token_lifetime_has_clear_error(monkeypatch, value):
 
 
 def test_postgres_pool_defaults_keep_base_capacity_without_overflow():
-    assert database_engine_options(SYNTHETIC_URL) == {"pool_pre_ping": True, "pool_size": 5, "max_overflow": 0}
+    # NG-08: espera acotada por conexión libre (5 s) y reciclado antes del pooler.
+    assert database_engine_options(SYNTHETIC_URL) == {"pool_pre_ping": True, "pool_size": 5, "max_overflow": 0,
+                                                      "pool_timeout": 5, "pool_recycle": 1800}
     assert database_engine_options(SYNTHETIC_URL, pooled=False) == {"pool_pre_ping": True}
 
 
@@ -137,7 +139,7 @@ def test_postgres_engine_uses_options_without_connecting(monkeypatch):
     options = database_engine_options(SYNTHETIC_URL)
     assert options == {
         "pool_pre_ping": True, "pool_size": 2, "max_overflow": 0,
-        "pool_timeout": 7, "connect_args": {"connect_timeout": 3},
+        "pool_timeout": 7, "pool_recycle": 1800, "connect_args": {"connect_timeout": 3},
     }
     monkeypatch.setattr(Engine, "connect", lambda *args: pytest.fail("Conexión no permitida"))
     engine = create_engine(SYNTHETIC_URL, **options)
@@ -224,3 +226,29 @@ def test_system_environment_precedes_optional_dotenv(tmp_path):
     result = subprocess.run([sys.executable, "-B", "-c", script, str(dotenv)], cwd=BACKEND,
                             env=environment, capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stderr
+
+
+REMOTE_URL = "postgresql+psycopg://test:secret@db.example.invalid:5432/test"
+
+
+def test_remote_postgres_without_sslmode_is_forced_to_tls(monkeypatch):
+    monkeypatch.delenv("DB_CONNECT_TIMEOUT", raising=False)
+    monkeypatch.delenv("DB_REQUIRE_TLS_VERIFY_FULL", raising=False)
+    assert database_engine_options(REMOTE_URL, pooled=False) == {
+        "pool_pre_ping": True, "connect_args": {"sslmode": "require"}}
+    assert database_engine_options(REMOTE_URL + "?sslmode=verify-full", pooled=False) == {"pool_pre_ping": True}
+
+
+@pytest.mark.parametrize("mode", ["disable", "allow", "prefer"])
+def test_remote_postgres_cannot_disable_tls(monkeypatch, mode):
+    monkeypatch.delenv("DB_REQUIRE_TLS_VERIFY_FULL", raising=False)
+    with pytest.raises(RuntimeError, match="TLS"):
+        database_engine_options(f"{REMOTE_URL}?sslmode={mode}")
+
+
+def test_verify_full_can_be_required_at_startup(monkeypatch):
+    monkeypatch.setenv("DB_REQUIRE_TLS_VERIFY_FULL", "1")
+    with pytest.raises(RuntimeError, match="verify-full"):
+        database_engine_options(REMOTE_URL + "?sslmode=require")
+    assert "connect_args" not in database_engine_options(
+        REMOTE_URL + "?sslmode=verify-full&sslrootcert=certs/prod-ca-2021.crt", pooled=False)

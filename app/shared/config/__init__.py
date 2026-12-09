@@ -99,19 +99,56 @@ def database_url() -> str:
     return value
 
 
+# NG-08: sin un plazo explícito SQLAlchemy espera 30 s por una conexión libre y
+# luego responde 500. Con 5 s la API devuelve 503 con Retry-After a tiempo.
+DEFAULT_POOL_TIMEOUT_SECONDS = 5
+# Supavisor y PgBouncer cierran conexiones inactivas; reciclarlas antes evita
+# el primer error tras un periodo ocioso.
+DEFAULT_POOL_RECYCLE_SECONDS = 1800
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
+TLS_MODES = ("require", "verify-ca", "verify-full")
+
+
+def database_tls_policy(url: str) -> dict:
+    """NG-21: exige TLS hacia PostgreSQL remoto sin modificar la URL original.
+
+    - Base local de loopback: sin cambios (pruebas y desarrollo).
+    - Base remota sin sslmode: se fuerza ``sslmode=require`` en connect_args.
+    - ``DB_REQUIRE_TLS_VERIFY_FULL=1``: el arranque falla si la URL remota no
+      declara ``sslmode=verify-full`` (y una CA con ``sslrootcert``).
+    """
+    target = make_url(url)
+    if target.get_backend_name() != "postgresql" or (target.host or "localhost") in LOOPBACK_HOSTS:
+        return {}
+    mode = target.query.get("sslmode")
+    if os.getenv("DB_REQUIRE_TLS_VERIFY_FULL") == "1" and (
+            mode != "verify-full" or not target.query.get("sslrootcert")):
+        raise RuntimeError(
+            "DATABASE_URL debe usar sslmode=verify-full y sslrootcert cuando DB_REQUIRE_TLS_VERIFY_FULL=1.")
+    if mode is None:
+        return {"sslmode": "require"}
+    if mode not in TLS_MODES:
+        raise RuntimeError("DATABASE_URL remota no puede desactivar TLS (sslmode debe ser require, verify-ca o verify-full).")
+    return {}
+
+
 def database_engine_options(url: str, *, pooled: bool = True) -> dict:
-    """Una configuración por engine; no abre conexiones ni altera la URL/TLS."""
+    """Una configuración por engine; no abre conexiones ni altera la URL."""
     options = {"pool_pre_ping": True}
     pool_options = {
         "pool_size": integer_value("DB_POOL_SIZE", default=5),
         "max_overflow": integer_value("DB_MAX_OVERFLOW", minimum=0, default=0),
-        "pool_timeout": integer_value("DB_POOL_TIMEOUT"),
+        "pool_timeout": integer_value("DB_POOL_TIMEOUT", default=DEFAULT_POOL_TIMEOUT_SECONDS),
+        "pool_recycle": integer_value("DB_POOL_RECYCLE", default=DEFAULT_POOL_RECYCLE_SECONDS),
     }
     connect_timeout = integer_value("DB_CONNECT_TIMEOUT")
     # SQLite de pruebas usa otro pool y no admite connect_timeout de psycopg.
     if make_url(url).get_backend_name() == "postgresql":
         if pooled:
             options.update({key: value for key, value in pool_options.items() if value is not None})
+        connect_args = database_tls_policy(url)
         if connect_timeout is not None:
-            options["connect_args"] = {"connect_timeout": connect_timeout}
+            connect_args["connect_timeout"] = connect_timeout
+        if connect_args:
+            options["connect_args"] = connect_args
     return options

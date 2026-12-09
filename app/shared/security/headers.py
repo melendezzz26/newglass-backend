@@ -17,6 +17,8 @@ SECURITY_HEADERS = [
     ("x-permitted-cross-domain-policies", "none"),
     # Content-Security-Policy restrictivo para API REST
     ("content-security-policy", "default-src 'self'; frame-ancestors 'none'; object-src 'none';"),
+    # NG-21: los navegadores solo la aplican sobre HTTPS; en HTTP local se ignora.
+    ("strict-transport-security", "max-age=31536000; includeSubDomains"),
 ]
 
 
