@@ -41,7 +41,7 @@ class RunRoute(APIRoute):
                           "LOAD_LIMIT_EXCEEDED":422, "OPTIMIZER_BUSY":503,
                           "VISUAL_DATA_UNAVAILABLE":410, "RESOURCE_UNAVAILABLE":503,
                           "EVENT_CURSOR_EXPIRED":409, "COMPARISON_PROFILE_MISMATCH":409,
-                          "RECOVERY_BLOCKED":503, "FORBIDDEN":403, "PROGRESS_BUSY":429}.get(error.code,500)
+                          "RECOVERY_BLOCKED":503, "WORKER_UNAVAILABLE":503, "FORBIDDEN":403, "PROGRESS_BUSY":429}.get(error.code,500)
                 # TA-037: public details (e.g. limit) only; internals stay in the server log.
                 retry = getattr(error, "retry_after", None)
                 raise HTTPException(status, detail=dict(code=error.code, message=error.message,
