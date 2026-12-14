@@ -17,7 +17,7 @@ from sqlalchemy import create_engine, delete, func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import EjecucionOptimizacion, Optimizacion, OptimizationWorkerAttempt, OptimizationWorkerJob, Pedido, RolPermiso
+from app.models import EjecucionOptimizacion, Optimizacion, OptimizationWorkerAttempt, OptimizationWorkerJob, OptimizationWorkerSlot, Pedido, RolPermiso
 from app.modules.optimization.application.comparison_acceptance_v2 import AcceptComparisonV2
 from app.modules.optimization.application.comparison_v2_contracts import ExecutionDiagnostic, ExecutionPayloadV2
 from app.modules.optimization.application.errors import RunError
@@ -180,6 +180,28 @@ def test_two_apis_two_reclaimers_and_api_restart_do_not_interrupt_calculation(wo
     assert api_b.post("/api/optimization/comparisons",
                       headers={**data.headers["O"], "Idempotency-Key": "qa-legacy-off"},
                       json={"order_ids": [data.orders["O"]]}).status_code == 503
+    rejected = accept(api_a, data, "A", key="worker-down-01")
+    assert rejected.status_code == 503
+    assert rejected.json()["detail"] == {
+        "code": "WORKER_UNAVAILABLE",
+        "message": "No hay un servidor de cálculo activo; inténtalo en unos minutos",
+        "request_accepted": False,
+    }
+    assert rejected.headers["Retry-After"] == "60"
+    with data.sessions() as db:
+        assert db.scalar(select(func.count()).select_from(OptimizationWorkerJob)
+                         .where(OptimizationWorkerJob.state == "WAITING")) == 0
+
+    data.services.worker("worker-one", hold=data.orders["A"])
+    data.services.worker("worker-two", hold=data.orders["A"])
+    for name in ("worker-one", "worker-two"):
+        wait_for(lambda: data.services.read_log(name), lambda log: "worker_v2_ready" in log)
+    def ready_at():
+        with data.sessions() as db:
+            return db.get(OptimizationWorkerSlot, 1).ready_at
+    wait_for(ready_at, lambda stamp: stamp is not None and
+             (datetime.now(timezone.utc) - stamp).total_seconds() < 60)
+
     with ThreadPoolExecutor(2) as requests:
         a, b = [f.result() for f in (requests.submit(accept, api_a, data, "A"),
                                      requests.submit(accept, api_b, data, "O"))]
@@ -192,11 +214,7 @@ def test_two_apis_two_reclaimers_and_api_restart_do_not_interrupt_calculation(wo
     assert owned_get(api_b, data, "O", ids["A"]).status_code == 404
     assert api_b.post(f"{BASE}/{ids['A']}/confirm", headers={**data.headers["L"], "Idempotency-Key": "qa-denied-confirm"},
         json={"execution_id": a.json()["executions"][0]["execution_id"], "expected_version": a.json()["version"]}).status_code == 403
-    data.services.worker("worker-one", hold=data.orders[first])
-    data.services.worker("worker-two", hold=data.orders[first])
     active = wait_running(api_b, data, first, ids[first])
-    for name in ("worker-one", "worker-two"):
-        wait_for(lambda: data.services.read_log(name), lambda log: "worker_v2_ready" in log)
     assert queue_state(api_a, data, second, ids[second]) == "WAITING"
     assert owned_get(api_a, data, first, ids[first], "/events").json()["detail"]["code"] == "VISUAL_DATA_UNAVAILABLE"
     with data.sessions() as db:
