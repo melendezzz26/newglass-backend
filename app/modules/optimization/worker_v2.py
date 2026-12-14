@@ -291,6 +291,11 @@ class SeparatedComparisonWorker(ComparisonV2Coordinator):
                     if monotonic() >= stopping_at:
                         break
                 try:
+                    if self.resources is None and not stop.is_set() and monotonic() >= registration_at:
+                        with self.uow() as tx:
+                            tx.session.execute(text("SET LOCAL lock_timeout = '250ms'"))
+                            tx.worker_jobs.ready(self.lane or 1)
+                        registration_at = monotonic() + 4
                     if self.resources is not None and monotonic() >= sample_at:
                         sample_at = monotonic() + 1
                         try:
