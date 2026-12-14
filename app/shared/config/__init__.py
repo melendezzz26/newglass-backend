@@ -1,4 +1,5 @@
 """Configuración desde el entorno; .env es opcional y solo complementa desarrollo."""
+import logging
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -9,6 +10,8 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
 load_dotenv(Path(__file__).resolve().parents[3] / ".env", override=False)
+
+logger = logging.getLogger(__name__)
 
 
 def required_value(name: str) -> str:
@@ -90,8 +93,17 @@ def cors_origins() -> list[str]:
     return origins
 
 
+# Heroku Postgres entrega ``postgres://`` y el panel de Supabase ``postgresql://``.
+# SQLAlchemy no reconoce el primero y el segundo no fija el driver instalado.
+_POSTGRES_SCHEMES = ("postgres://", "postgresql://")
+
+
 def database_url() -> str:
-    value = required_value("DATABASE_URL")
+    value = required_value("DATABASE_URL").strip()
+    for scheme in _POSTGRES_SCHEMES:
+        if value.startswith(scheme):
+            value = "postgresql+psycopg://" + value[len(scheme):]
+            break
     try:
         make_url(value)
     except (ArgumentError, ValueError):
@@ -113,7 +125,8 @@ def database_tls_policy(url: str) -> dict:
     """NG-21: exige TLS hacia PostgreSQL remoto sin modificar la URL original.
 
     - Base local de loopback: sin cambios (pruebas y desarrollo).
-    - Base remota sin sslmode: se fuerza ``sslmode=require`` en connect_args.
+    - Base remota sin sslmode, o con disable/allow/prefer: se fuerza
+      ``sslmode=require`` en connect_args (nunca se conecta sin TLS).
     - ``DB_REQUIRE_TLS_VERIFY_FULL=1``: el arranque falla si la URL remota no
       declara ``sslmode=verify-full`` (y una CA con ``sslrootcert``).
     """
@@ -128,7 +141,12 @@ def database_tls_policy(url: str) -> dict:
     if mode is None:
         return {"sslmode": "require"}
     if mode not in TLS_MODES:
-        raise RuntimeError("DATABASE_URL remota no puede desactivar TLS (sslmode debe ser require, verify-ca o verify-full).")
+        # disable/allow/prefer permitirían texto plano. En vez de impedir el
+        # arranque (la API quedaba caída sin un mensaje visible en el
+        # navegador), se eleva a ``require``: connect_args prevalece sobre la
+        # query de la URL en psycopg.
+        logger.warning("DATABASE_URL remota con sslmode=%s: se usa sslmode=require.", mode)
+        return {"sslmode": "require"}
     return {}
 
 
