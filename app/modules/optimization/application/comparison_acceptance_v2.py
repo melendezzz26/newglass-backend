@@ -76,6 +76,7 @@ class AcceptComparisonV2:
                         return previous
                     if external_worker:
                         tx.worker_jobs.require_pilot()
+                        tx.worker_jobs.require_worker_ready()
                     if queue_capacity is not None:
                         waiting = (tx.worker_jobs.waiting_count() if external_worker else tx.comparisons_v2.waiting_count())
                         if waiting >= queue_capacity:
