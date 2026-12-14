@@ -69,7 +69,7 @@ prueba antiguos.
 |---|---|---|
 | NG-08 | `pool_timeout` 5 s (`DB_POOL_TIMEOUT`) y `pool_recycle` 1800 s (`DB_POOL_RECYCLE`) | Esperas de 30 s y conexiones cerradas por Supavisor |
 | NG-08 | Pool agotado, base caída o un 500 causado por una conexión perdida responden **503 + `Retry-After: 5`**, con un mensaje genérico y sin texto del driver | Errores 500 confusos y fuga de host o usuario en los mensajes |
-| NG-21 | Una base remota sin `sslmode` usa `sslmode=require`. `disable`, `allow` y `prefer` se rechazan al arrancar. `DB_REQUIRE_TLS_VERIFY_FULL=1` exige `verify-full` | Credenciales en texto plano |
+| NG-21 | Una base remota sin `sslmode`, o con `disable`, `allow` o `prefer`, usa `sslmode=require` (desde 2026-12-14 se eleva con un aviso en el log en vez de impedir el arranque). `DB_REQUIRE_TLS_VERIFY_FULL=1` exige `verify-full` | Credenciales en texto plano |
 | NG-20 | 16 índices sobre claves foráneas y 2 parciales del camino del worker | Escaneos completos en las uniones y los `DELETE ... CASCADE` |
 | NG-09 | RLS activado en todas las tablas de `public` y privilegios de `anon` y `authenticated` revocados | Acceso directo con la clave pública de Supabase |
 | — | `Procfile`: fase `release: python -m alembic upgrade head` | Desplegar código nuevo sobre un esquema viejo |

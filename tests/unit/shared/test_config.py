@@ -242,8 +242,17 @@ def test_remote_postgres_without_sslmode_is_forced_to_tls(monkeypatch):
 @pytest.mark.parametrize("mode", ["disable", "allow", "prefer"])
 def test_remote_postgres_cannot_disable_tls(monkeypatch, mode):
     monkeypatch.delenv("DB_REQUIRE_TLS_VERIFY_FULL", raising=False)
-    with pytest.raises(RuntimeError, match="TLS"):
-        database_engine_options(f"{REMOTE_URL}?sslmode={mode}")
+    monkeypatch.delenv("DB_CONNECT_TIMEOUT", raising=False)
+    options = database_engine_options(f"{REMOTE_URL}?sslmode={mode}", pooled=False)
+    assert options["connect_args"] == {"sslmode": "require"}
+
+
+@pytest.mark.parametrize("scheme", ["postgres://", "postgresql://"])
+def test_provider_urls_use_the_installed_psycopg_driver(monkeypatch, scheme):
+    monkeypatch.setenv("DATABASE_URL", f"{scheme}u:p%40ss@db.example.invalid:6543/postgres?sslmode=require")
+    url = make_url(database_url())
+    assert url.drivername == "postgresql+psycopg"
+    assert url.password == "p@ss" and url.port == 6543 and url.query == {"sslmode": "require"}
 
 
 def test_verify_full_can_be_required_at_startup(monkeypatch):
