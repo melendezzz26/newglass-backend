@@ -73,7 +73,7 @@ def test_ready_timeout_does_not_queue_more_work(monkeypatch):
             assert entered.is_set()
             assert monotonic() - start < 0.75
             assert response.status_code == 503
-            assert response.json() == {"status": "not_ready"}
+            assert response.json() == {"status": "not_ready", "schema": "pendiente"}
             assert client.get("/health/ready").status_code == 503
             assert client.get("/health/live").status_code == 200
             assert calls == [1]
