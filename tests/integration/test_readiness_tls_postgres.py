@@ -43,6 +43,6 @@ def test_missing_postgres_ca_causes_503_and_verified_certificate_recovers(tmp_pa
                 ready = client.get("/health/ready")
                 assert ready.status_code == status
                 if error:
-                    assert ready.json() == {"status": "not_ready"}
+                    assert ready.json() == {"status": "not_ready", "schema": "pendiente"}
             finally:
                 engine.dispose()
