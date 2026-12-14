@@ -34,8 +34,8 @@ INV = "/api/inventory/planchas"
 def test_default_capacity_is_one_and_slot_two_cannot_be_overallocated(worker_db):
     data = worker_db
     activate(data)
-    # The test verifies the database capacity constraint, not worker process behavior.
-    # Give admission a fresh synthetic heartbeat; T3 separately tests real worker discovery.
+    # This test isolates the database capacity constraint; it does not start a worker.
+    # Supply a fresh synthetic heartbeat because admission now requires worker availability.
     with data.sessions.begin() as db:
         db.execute(update(OptimizationWorkerSlot).where(OptimizationWorkerSlot.id == 1)
                    .values(ready_at=func.clock_timestamp()))
@@ -243,60 +243,234 @@ def test_same_load_with_one_and_two_slots(worker_db, tmp_path, capacity, pieces)
 
 
 @LAB
-@pytest.mark.parametrize("pieces", [20, 40, 100])
-@pytest.mark.parametrize("capacity", [1, 2])
-def test_same_load_with_one_and_two_slots(worker_db, tmp_path, capacity, pieces):
+def test_two_real_engines_and_three_users_cancel_and_handoff(worker_db, tmp_path):
+    data = worker_db
+    activate(data, mixed=True)
+    orders = orders_for(data, 20)
+    process_a, a = data.services.api("parallel-api-a")
+    process_b, b = data.services.api("parallel-api-b")
+    warehouse = data.services.stack.enter_context(httpx.Client(base_url=b.base_url, timeout=8))
+    identifiers = start_pair(a, b, data, orders)
+    assert accept(b, data, "O", order=orders[0], key="qa-lab-same-order").status_code == 409
+    with isolated_slice(data, 2) as (lab, start):
+        for number in (1, 2):
+            start(number, tmp_path, partners=orders[:2], holds=orders[:2])
+        # Three HTTP sessions operate together while two motors are owned by independent workers.
+        wait_for(lambda: [motor(tmp_path, order) for order in orders[:2]], all, seconds=60)
+        samples = assert_overlap([motor(tmp_path, order) for order in orders[:2]])
+        assert all(m["placed"] == m["total"] == 20 for m in samples["motors"])
+        attempts = [operational_attempt(data, id_, 1) for id_ in identifiers]
+        assert attempts[0].owner_identity["pid"] != attempts[1].owner_identity["pid"]
+        with data.sessions() as db:
+            assert {db.get(OptimizationWorkerJob, id_).slot for id_ in identifiers} == {1, 2}
+        # Neither configuration downgrade nor incompatible stock change may race the held slots.
+        with pytest.raises(RunError, match="cierre"):
+            with data.uow() as tx:
+                configure_lab_capacity(tx, None)
+        c = accept(a, data, "A", order=orders[2], key="qa-lab-third").json()["comparison_id"]
+        assert queue_state(b, data, "A", c) == "WAITING"
+        with ThreadPoolExecutor(3) as queries:
+            tasks = [queries.submit(progress, b, data, "A", identifiers[0]),
+                     queries.submit(progress, a, data, "O", identifiers[1]),
+                     queries.submit(warehouse.post, INV, headers=data.headers["L"],
+                         json=dict(ancho_mm=700, alto_mm=500, espesor_mm=6, cantidad=2, id_tipo_vidrio=7))]
+            result_a, result_b, added = [task.result() for task in tasks]
+        assert result_a["state"] == result_b["state"] == "RUNNING" and added.status_code == 201, added.text
+        samples["warehouse_create_ms"] = added.elapsed.total_seconds() * 1000
+        material = added.json()["id_plancha"]
+        updated = warehouse.patch(f"{INV}/{material}", headers=data.headers["L"], json={"cantidad": 3})
+        assert updated.status_code == 200, updated.text
+        samples["warehouse_update_ms"] = updated.elapsed.total_seconds() * 1000
+        assert warehouse.get(f"{INV}/{material}/movimientos", headers=data.headers["L"]).json() == []
+        assert warehouse.patch(f"{INV}/1", headers=data.headers["L"], json={"cantidad": 0}).status_code == 409
+        assert accept(warehouse, data, "L", order=orders[2]).status_code == 403
+        assert b.get(f"{BASE}/{identifiers[0]}/progress", headers=data.headers["O"]).status_code == 404
+        assert cancellation(b, data, "O", summary(a, data, "A", identifiers[0])).status_code == 404
+        assert queue_state(b, data, "A", c) == "WAITING"
+        assert b.post("/api/optimization/comparisons", headers={**data.headers["A"], "Idempotency-Key": "qa-lab-v1-busy"},
+                      json={"order_ids": [data.orders["L"]]}).status_code == 503
+        for server in (process_a, process_b):
+            data.services.stop(server)
+        _, a = data.services.api("parallel-api-a-restarted")
+        _, b = data.services.api("parallel-api-b-restarted")
+        assert progress(b, data, "A", identifiers[0])["state"] == "RUNNING"
+        assert progress(a, data, "O", identifiers[1])["state"] == "RUNNING"
+        cancelled_at = time.monotonic()
+        assert cancellation(a, data, "A", summary(b, data, "A", identifiers[0])).status_code == 202
+        wait_for(lambda: queue_state(b, data, "A", identifiers[0]), lambda state: state == "TERMINAL")
+        samples["cancel_to_close_ms"] = (time.monotonic() - cancelled_at) * 1000
+        assert summary(b, data, "A", identifiers[0])["cancellation_status"] == "CANCELLED"
+        assert progress(a, data, "O", identifiers[1])["state"] == "RUNNING"
+        next_attempt = wait_for(lambda: operational_attempt(data, c, 1), bool)
+        assert operational_attempt(data, identifiers[0], 1).closed_at <= next_attempt.started_at
+        (tmp_path / f"resume-{orders[1]}").touch()
+        for actor, identifier in [("O", identifiers[1]), ("A", c)]:
+            wait_for(lambda: queue_state(b, data, actor, identifier), lambda state: state == "TERMINAL", seconds=120)
+            result = summary(a, data, actor, identifier)
+            assert len(result["executions"]) == 6 and all(item["complete"] for item in result["executions"]), result
+        with data.sessions() as db:
+            assert db.get(Plancha, 1).cantidad == 4 and db.get(Plancha, material).cantidad == 3
+            assert db.scalar(select(func.count()).select_from(MovimientoInventario)) == 0
+        assert b.patch(f"{INV}/1", headers=data.headers["L"], json={"cantidad": 1}).status_code == 200
+
+        def select_ff(actor, identifier):
+            current = summary(b, data, actor, identifier)
+            execution = current["executions"][0]
+            assert execution["metrics"]["planchas_nuevas_usadas"] == 1
+            response = b.put(f"{BASE}/{identifier}/selection", headers=data.headers[actor],
+                json=dict(execution_id=execution["execution_id"], expected_version=current["version"]))
+            assert response.status_code == 200, response.text
+            return dict(execution_id=execution["execution_id"], expected_version=response.json()["version"])
+
+        selected = [("O", identifiers[1], select_ff("O", identifiers[1])), ("A", c, select_ff("A", c))]
+
+        def confirm(client, actor, identifier, body):
+            return client.post(f"{BASE}/{identifier}/confirm", json=body,
+                headers={**data.headers[actor], "Idempotency-Key": "qa-lab-confirm"})
+
+        assert confirm(b, "L", *selected[0][1:]).status_code == 403
+        with failing_trigger(data.sessions, "optimizaciones", "UPDATE", "NEW.comparison_snapshot ? 'confirmation'"):
+            assert confirm(a, *selected[0]).status_code == 500
+        with data.sessions() as db:
+            assert db.get(Plancha, 1).cantidad == 1
+            assert db.scalar(select(func.count()).select_from(MovimientoInventario)) == 0
+        assert not summary(a, data, "O", identifiers[1])["confirmed"]
+        with ThreadPoolExecutor(2) as confirmers:
+            competing = [confirmers.submit(confirm, client, *choice) for client, choice in zip((a, b), selected)]
+            receipts = [request.result() for request in competing]
+        assert sorted(response.status_code for response in receipts) == [200, 409], [r.text for r in receipts]
+        winner = next(index for index, response in enumerate(receipts) if response.status_code == 200)
+        assert confirm(b, *selected[winner]).json() == receipts[winner].json()
+        with data.sessions() as db:
+            assert db.get(Plancha, 1).cantidad == 0 and db.get(Plancha, material).cantidad == 3
+            movement = db.scalar(select(MovimientoInventario))
+            assert (movement.id_optimizacion, movement.id_plancha, movement.cantidad_afectada) == (selected[winner][1], 1, 1)
+            assert db.scalar(select(func.count()).select_from(MovimientoInventario)) == 1
+        samples["host"] = lab.sample(include_processes=True)
+        print("parallel_proof " + json.dumps(samples))
+
+
+@LAB
+def test_blocked_slot_never_reused_while_the_other_keeps_working(worker_db, tmp_path):
     data = worker_db
     activate(data)
-    orders = orders_for(data, pieces)
-    _, a = data.services.api("bench-api-a")
-    _, b = data.services.api("bench-api-b")
-    warehouse = data.services.stack.enter_context(httpx.Client(base_url=b.base_url, timeout=8))
-    with isolated_slice(data, capacity) as (lab, start):
-        for number in (1, 2):
-            start(number, tmp_path)
-        began = time.monotonic()
-        identifiers = start_pair(a, b, data, orders)
+    orders = orders_for(data, 20)
+    _, api = data.services.api("parallel-recovery-api")
+    ids = start_pair(api, api, data, orders)
+    with isolated_slice(data, 2) as (_, start):
+        for lane in (1, 2):
+            start(lane, tmp_path, holds=orders[:2])
+        wait_for(lambda: [motor(tmp_path, order) for order in orders[:2]], all, seconds=60)
+        attempt = operational_attempt(data, ids[0], 1)
+        with data.sessions() as db:
+            slot = db.get(OptimizationWorkerJob, ids[0]).slot
+        pid = attempt.owner_identity["pid"]
+        started = time.monotonic()
+        os.kill(pid, signal.SIGSTOP)
+        try:
+            with data.sessions.begin() as db:
+                db.execute(text("UPDATE optimization_worker_jobs SET heartbeat_at=clock_timestamp()-interval '11 seconds' "
+                                "WHERE comparison_id=:id"), {"id": ids[0]})
+            wait_for(lambda: progress(api, data, "A", ids[0])["state"], lambda state: state == "RECOVERY_BLOCKED")
+            assert queue_state(api, data, "O", ids[1]) == "RUNNING"
+        finally:
+            os.kill(pid, signal.SIGCONT)
+        os.kill(pid, signal.SIGKILL)
+        c = accept(api, data, "A", order=orders[2], key="qa-surviving-slot").json()["comparison_id"]
+        assert queue_state(api, data, "A", c) == "WAITING"
+        with pytest.raises(RunError) as fenced:
+            with data.uow() as tx:
+                tx.worker_jobs.heartbeat(ids[0], WorkerClaim(attempt.owner_token, attempt.generation))
+        assert fenced.value.code == "RECOVERY_BLOCKED"
+        (tmp_path / f"resume-{orders[1]}").touch()
+        wait_for(lambda: operational_attempt(data, c, 1), bool, seconds=100)
+        with data.sessions() as db:
+            blocked = db.get(OptimizationWorkerJob, ids[0])
+            assert blocked.slot == slot and blocked.state == "RECOVERY_BLOCKED"
+            assert db.get(OptimizationWorkerJob, c).slot != slot
+        print(f"parallel_recovery blocked_slot={slot} surviving_reclaim_ms={(time.monotonic() - started)*1000:.1f}")
+        wait_for(lambda: queue_state(api, data, "A", c), lambda state: state == "TERMINAL", seconds=120)
+        assert queue_state(api, data, "A", ids[0]) == "RECOVERY_BLOCKED"
 
-        def measure(client, actor, identifier):
-            values, states = [], set()
-            for _ in range(60):
-                start_at = time.perf_counter()
-                states.add(progress(client, data, actor, identifier)["state"])
-                values.append((time.perf_counter() - start_at) * 1000)
-                time.sleep(.045)
-            return values, states
 
-        def measure_warehouse():
-            values = []
-            for _ in range(120):
-                start_at = time.perf_counter()
-                assert warehouse.get(INV, headers=data.headers["L"]).status_code == 200
-                values.append((time.perf_counter() - start_at) * 1000)
-                time.sleep(.025)
-            return values
+@LAB
+def test_postgres_interruption_of_one_worker_preserves_the_other_attempt(worker_db, tmp_path):
+    data = worker_db
+    activate(data)
+    orders = orders_for(data, 20)
+    _, api = data.services.api("parallel-outage-api")
+    a = accept(api, data, "A", order=orders[0], key="qa-lab-outage-a").json()["comparison_id"]
+    b = accept(api, data, "O", order=orders[1], key="qa-lab-outage-o").json()["comparison_id"]
+    with isolated_slice(data, 2) as (_, start):
+        start(1, tmp_path, holds=orders[:2])
+        wait_for(lambda: motor(tmp_path, orders[0]), bool, seconds=40)
+        start(2, tmp_path, holds=orders[:2])
+        wait_for(lambda: motor(tmp_path, orders[1]), bool, seconds=40)
+        owner = operational_attempt(data, b, 1).owner_token
+        admin = create_engine(data.cluster, isolation_level="AUTOCOMMIT")
+        database = data.engine.url.database
+        assert database.startswith("r1_") and database[3:].isalnum()
+        try:
+            with admin.connect() as control:
+                control.exec_driver_sql(f'ALTER DATABASE "{database}" WITH ALLOW_CONNECTIONS false')
+                try:
+                    interrupted = control.execute(text("SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+                        "WHERE datname=:db AND application_name='lab-worker-1'"), {"db": database}).scalars().all()
+                    assert any(interrupted)
+                    wait_for(lambda: data.services.read_log("lab-worker-1"),
+                             lambda log: "worker_v2_deferred reason=OperationalError" in log, seconds=5)
+                finally:
+                    control.exec_driver_sql(f'ALTER DATABASE "{database}" WITH ALLOW_CONNECTIONS true')
+        finally:
+            admin.dispose()
+        restored = time.monotonic()
+        ending = wait_for(lambda: queue_state(api, data, "A", a),
+                          lambda state: state in ("TERMINAL", "RECOVERY_BLOCKED"), seconds=30)
+        assert progress(api, data, "O", b)["state"] == "RUNNING"
+        assert operational_attempt(data, b, 1).owner_token == owner
+        assert operational_attempt(data, a, 2) is None
+        (tmp_path / f"resume-{orders[1]}").touch()
+        wait_for(lambda: queue_state(api, data, "O", b), lambda state: state == "TERMINAL", seconds=90)
+        assert all(item["complete"] for item in summary(api, data, "O", b)["executions"])
+        with data.sessions() as db:
+            assert db.get(Plancha, 1).cantidad == 4
+            assert db.scalar(select(func.count()).select_from(MovimientoInventario)) == 0
+        print(f"parallel_postgres_outage affected_state={ending} other_owner_unchanged=true "
+              f"restore_to_other_close_ms={(time.monotonic()-restored)*1000:.1f}")
 
-        samples = []
-        expected = list(zip(("A", "O"), identifiers))
-        with ThreadPoolExecutor(3) as queries:
-            p1 = queries.submit(measure, a, *expected[0])
-            p2 = queries.submit(measure, b, *expected[1])
-            p3 = queries.submit(measure_warehouse)
-            def finished():
-                snapshot = lab.sample(include_processes=True)
-                with data.sessions() as db:
-                    rows = db.execute(select(OptimizationWorkerJob.state, OptimizationWorkerJob.slot)
-                                      .where(OptimizationWorkerJob.comparison_id.in_(identifiers))).all()
-                    snapshot["active"] = sum(slot is not None for _, slot in rows)
-                    snapshot["worker_connections"] = db.scalar(text("SELECT count(*) FROM pg_stat_activity "
-                        "WHERE datname=current_database() AND application_name LIKE 'lab-worker-%'"))
-                    snapshot["api_connections"] = db.scalar(text("SELECT count(*) FROM pg_stat_activity "
-                        "WHERE datname=current_database() AND application_name LIKE 'bench-api-%'"))
-                samples.append(snapshot)
-                return len(rows) == 2 and all(state == "TERMINAL" for state, _ in rows)
 
-            wait_for(finished, bool, seconds=150)
-            paired_wall = (time.monotonic() - began) * 1000
-            (a_lat, a_state), (b_lat, b_state) = p1.result(), p2.result()
-            inventory_latency = p3.result()
-
+@LAB
+def test_near_memory_ceiling_defers_claims_and_recovers_without_oom(worker_db, tmp_path):
+    data = worker_db
+    activate(data)
+    _, client = data.services.api("parallel-pressure-api")
+    with isolated_slice(data, 2) as (lab, start):
+        for lane in (1, 2):
+            start(lane, tmp_path)
+        initial = lab.sample()
+        if initial["host_available"] < 3 * 1024**3:
+            pytest.skip("Not enough spare WSL memory to inject pressure safely")
+        ceiling = lab.profile["memory_bytes"]
+        weight = ceiling * 84 // 100 - initial["memory_current"]
+        marker = tmp_path / "pressure-ready"
+        allocator = ("import mmap, pathlib, sys, time; size=int(sys.argv[1]); pages=mmap.mmap(-1,size); "
+                     "[pages.__setitem__(i,1) for i in range(0,size,4096)]; pathlib.Path(sys.argv[2]).touch(); time.sleep(30)")
+        pressure = subprocess.Popen(["systemd-run", "--user", "--quiet", "--scope", f"--slice={lab.slice_name}",
+                                    sys.executable, "-B", "-c", allocator, str(weight), str(marker)])
+        try:
+            wait_for(marker.exists, bool, seconds=15)
+            sample = lab.sample()
+            assert ceiling * 80 <= sample["memory_current"] * 100 < ceiling * 90
+            identifier = accept(client, data, "A").json()["comparison_id"]
+            for lane in (1, 2):
+                wait_for(lambda: data.services.read_log(f"lab-worker-{lane}"),
+                         lambda log: "worker_v2_deferred reason=RESOURCE_UNAVAILABLE" in log)
+            assert queue_state(client, data, "A", identifier) == "WAITING"
+            assert operational_attempt(data, identifier, 1) is None
+            assert sample["oom"] == sample["oom_kill"] == 0
+        finally:
+            data.services.stop(pressure)
+        resumed = time.monotonic()
+        wait_for(lambda: queue_state(client, data, "A", identifier), lambda state: state == "TERMINAL", seconds=45)
+        print(f"parallel_pressure memory_bytes={sample['memory_current']} cap_bytes={ceiling} "
+              f"recovery_ms={(time.monotonic()-resumed)*1000:.1f} oom_kills={lab.sample()['oom_kill']}")
