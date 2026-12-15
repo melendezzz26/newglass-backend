@@ -1,10 +1,25 @@
 from typing import List, Dict, Any, Callable
 from decimal import Decimal
 from sqlalchemy.orm import Session
-from sqlalchemy import select, null, func, cast, Date, delete, update, case
-from datetime import datetime, timezone, date
+from sqlalchemy import select, null, func, delete, update, case
+import os
+from datetime import datetime, timedelta, timezone, date
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from app.models import Pedido, Pieza, TipoVidrio, TipoVidrioEspesor, Cliente
 from ..application.ports import OrderMutationResult, OrderRepositoryPort
+
+def _business_timezone():
+    """Zona horaria del negocio: el filtro por fecha usa el día que ve el usuario, no el día UTC."""
+    try:
+        return ZoneInfo(os.getenv("NEWGLASS_TIMEZONE", "America/Lima"))
+    except (ZoneInfoNotFoundError, ValueError):
+        return timezone(timedelta(hours=-5))  # Perú no usa horario de verano
+
+
+def _local_day_bounds(day: date) -> tuple[datetime, datetime]:
+    start = datetime(day.year, day.month, day.day, tzinfo=_business_timezone()).astimezone(timezone.utc)
+    return start, start + timedelta(days=1)
+
 
 class SQLAlchemyOrderRepository(OrderRepositoryPort):
     def __init__(self, session: Session):
@@ -110,7 +125,11 @@ class SQLAlchemyOrderRepository(OrderRepositoryPort):
         if estado:
             conditions.append(Pedido.estado == estado)
         if fecha:
-            conditions.append(cast(Pedido.fecha_registro, Date) == fecha)
+            # Antes se comparaba el día UTC: un pedido registrado después de las 7 p. m. en Lima
+            # aparecía en el filtro del día siguiente.
+            start, end = _local_day_bounds(fecha)
+            conditions.append(Pedido.fecha_registro >= start)
+            conditions.append(Pedido.fecha_registro < end)
         if cliente:
             conditions.append(Cliente.nombre_razon_social.ilike(f"%{cliente}%"))
 
