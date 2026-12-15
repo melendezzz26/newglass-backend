@@ -211,3 +211,16 @@ def test_list_orders_prioritizes_non_cancelled_with_stable_date_id_order(db_sess
     assert [r["id_pedido"] for r in repo.list_orders(2, 2)["items"]] == expected[2:4]
     assert [r["id_pedido"] for r in repo.list_orders(100, 0, estado="CANCELADO")["items"]] == expected[-2:]
     assert [r["id_pedido"] for r in repo.list_orders(100, 0, estado=state)["items"]] == expected[:3]
+
+
+def test_list_orders_filters_by_business_day_not_utc_day(db_session, setup_data, monkeypatch):
+    from datetime import date, datetime, timezone
+    monkeypatch.setenv("NEWGLASS_TIMEZONE", "America/Lima")
+    repo = SQLAlchemyOrderRepository(db_session)
+    evening, morning = (repo.create_order(setup_data, [PIECE], id_cliente=41) for _ in range(2))
+    # 19:30 del 14/12 en Lima es 00:30 del 15/12 en UTC.
+    db_session.get(Pedido, evening).fecha_registro = datetime(2026, 12, 15, 0, 30, tzinfo=timezone.utc)
+    db_session.get(Pedido, morning).fecha_registro = datetime(2026, 12, 15, 14, 0, tzinfo=timezone.utc)
+    db_session.commit()
+    assert [r["id_pedido"] for r in repo.list_orders(100, 0, fecha=date(2026, 12, 14))["items"]] == [evening]
+    assert [r["id_pedido"] for r in repo.list_orders(100, 0, fecha=date(2026, 12, 15))["items"]] == [morning]
