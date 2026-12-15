@@ -112,12 +112,21 @@ def check_pieces(rows, config, budget: RunLoadBudget = DEFAULT_RUN_LOAD_BUDGET) 
 
 def check_stock(units_by_material: dict, stock_units: dict,
                 budget: RunLoadBudget = DEFAULT_RUN_LOAD_BUDGET) -> None:
-    """P4 / L-07: conteo de unidades físicas compatibles, sin crear candidatos."""
-    for key in sorted(units_by_material):
-        count = stock_units[key]
-        if count > budget.max_stock_units_per_material:
-            raise LoadLimitExceeded("stock_units_per_material", budget.max_stock_units_per_material, count,
-                                    {"id_tipo_vidrio": key[0], "espesor_mm": str(key[1])})
+    """P4 / L-07: tener más stock que el tope ya no rechaza el cálculo.
+
+    Un almacén real puede tener cientos de planchas iguales. En lugar de rechazar,
+    cada captura de stock usa solo las primeras ``max_stock_units_per_material``
+    unidades (retazos primero, luego las más recientes); ver ``cap_units``.
+    Se conserva la función para no cambiar a quienes la llaman.
+    """
+    missing = set(units_by_material) - set(stock_units)
+    if missing:
+        raise KeyError(sorted(missing)[0])
+
+
+def cap_units(budget: RunLoadBudget = DEFAULT_RUN_LOAD_BUDGET) -> int:
+    """L-07: unidades físicas de stock que entran en un cálculo por material."""
+    return budget.max_stock_units_per_material
 
 
 def check_raster_bases(pieces, config, budget, *, stock=()) -> None:

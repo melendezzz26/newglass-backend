@@ -1,3 +1,4 @@
+from decimal import Decimal
 """TA-037 T02: AcceptRun rechaza antes de expandir y sin escribir (CA-02, CA-03, CA-06, CA-07)."""
 from unittest.mock import MagicMock
 
@@ -68,13 +69,12 @@ def test_p3_rejections_never_expand_or_write(no_expansion, rows, name):
     assert_nothing_written(uow)
 
 
-def test_p4_stock_rejection_never_expands_or_writes(no_expansion):
-    uow, counter = unit_of_work([row(glass=7, thickness="6.00")]), Counter(51)
-    with pytest.raises(RunError) as error:
-        AcceptRun(lambda: uow, counter).execute([1], 1)
-    limit = error.value.details["limit"]
-    assert (limit["name"], limit["actual"], limit["scope"]["id_tipo_vidrio"]) == ("stock_units_per_material", 51, 7)
-    assert_nothing_written(uow)
+def test_p4_more_stock_than_the_cap_is_not_a_rejection():
+    """L-07: 51 unidades compatibles ya no rechazan; el tope se aplica al capturar el stock."""
+    from app.modules.optimization.application.load_budget import check_stock
+    counter = Counter(51)
+    check_stock({(7, Decimal("6.00")): 1}, {(7, Decimal("6.00")): counter.count_compatible((7, Decimal("6.00")))})
+    assert counter.calls == [(7, Decimal("6.00"))]
 
 
 def test_exact_limits_are_accepted_with_the_same_problem_as_before(monkeypatch):

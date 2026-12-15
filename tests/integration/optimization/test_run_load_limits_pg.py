@@ -9,7 +9,7 @@ from app.models import MovimientoInventario, Optimizacion, Pedido, Plancha, Reta
 from app.modules.inventory.infrastructure.repository import SqlAlchemyInventoryRepository
 from app.modules.optimization.application.errors import RunError
 from app.modules.optimization.application.runs import AcceptRun
-from app.modules.optimization.infrastructure.stock_adapter import InventoryStockAdapter, StockLoadExceeded
+from app.modules.optimization.infrastructure.stock_adapter import InventoryStockAdapter
 from tests.integration.optimization.test_runs import prepared  # noqa: F401
 
 
@@ -41,28 +41,25 @@ def test_count_matches_the_expanded_candidates_with_the_same_rules(session_facto
     assert adapter.count_compatible(key) == len(adapter.list_compatible(key)) == 6
 
 
-def test_large_stock_row_is_rejected_at_acceptance_without_mutation(session_factory, prepared):
+def test_large_stock_row_is_accepted_without_touching_inventory(session_factory, prepared):
+    """L-07: una fila con mucho stock ya no rechaza la aceptación ni modifica el inventario."""
     actor, ids, uow = prepared
     with session_factory() as s:
         s.get(Plancha, 5).cantidad = 100000
         s.commit()
     adapter = InventoryStockAdapter(SqlAlchemyInventoryRepository(session_factory))
-    with pytest.raises(RunError) as error:
-        AcceptRun(uow, adapter).execute(ids, actor)
-    assert error.value.details["limit"]["actual"] == 100000
+    AcceptRun(uow, adapter).execute(ids, actor)
     with session_factory() as s:
-        assert [s.get(Pedido, i).estado for i in ids] == ["PENDIENTE"] * 2
-        assert s.scalar(select(func.count()).select_from(Optimizacion)) == 0
         assert s.get(Plancha, 5).cantidad == 100000
         assert s.scalar(select(func.count()).select_from(MovimientoInventario)) == 0
 
 
-def test_p5_defense_fails_before_expanding_if_stock_grew_after_acceptance(session_factory, prepared):
+def test_p5_stock_that_grew_after_acceptance_is_capped_not_rejected(session_factory, prepared):
     with session_factory() as s:
         s.get(Plancha, 5).cantidad = 51
         s.commit()
     adapter = InventoryStockAdapter(SqlAlchemyInventoryRepository(session_factory))
-    with pytest.raises(StockLoadExceeded):
-        adapter.list_compatible((7, Decimal(6)))
+    capped = adapter.list_compatible((7, Decimal(6)))
+    assert len(capped) == 50
     assert InventoryStockAdapter(SqlAlchemyInventoryRepository(session_factory), max_units=51) \
         .list_compatible((7, Decimal(6)))[-1].physical_unit_index == 51

@@ -9,7 +9,7 @@ import pytest
 from app.modules.optimization.application.errors import RunError
 from app.modules.optimization.application.load_budget import (
     DEFAULT_RUN_LOAD_BUDGET as BUDGET, LoadLimitExceeded, check_pieces, check_raster_bases,
-    check_selection, check_stock,
+    cap_units, check_selection, check_stock,
 )
 from app.modules.optimization.domain.problem import OptimizationConfig, PieceUnit, geometry_snapshot
 from app.modules.optimization.domain.rotation import RasterCache
@@ -87,13 +87,12 @@ def test_l05_geometry_extent_keeps_existing_value_error():
     assert not isinstance(error.value, RunError)
 
 
-def test_l07_stock_exact_and_plus_one_with_material_scope():
+def test_l07_more_stock_than_the_cap_is_not_rejected():
     units = {(7, D("6.00")): 3}
     check_stock(units, {(7, D("6.00")): 50})
-    with pytest.raises(LoadLimitExceeded) as error:
-        check_stock(units, {(7, D("6.00")): 51})
-    assert limit_of(error) == dict(name="stock_units_per_material", maximum=50, actual=51,
-                                   scope={"id_tipo_vidrio": 7, "espesor_mm": "6.00"})
+    check_stock(units, {(7, D("6.00")): 51})
+    check_stock(units, {(7, D("6.00")): 100000})
+    assert cap_units() == 50
 
 
 def test_l13_admits_large_distinct_shapes_when_resident_bases_fit():

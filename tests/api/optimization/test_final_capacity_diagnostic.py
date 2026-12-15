@@ -9,7 +9,7 @@ from app.models import MovimientoInventario, Optimizacion, Pedido, Pieza, Planch
 from tests.api.optimization.test_comparisons_api import api, prepared, completed  # noqa: F401
 
 
-@pytest.mark.parametrize('scenario', ['no-fit','oversized-piece','stock-count','oversized-stock-with-usable-source','raster-estimate'])
+@pytest.mark.parametrize('scenario', ['no-fit','oversized-piece','oversized-stock-with-usable-source','raster-estimate'])
 def test_capacity_rejections_and_order_lifecycle_are_explicit(api, session_factory, run_admission, record_property, scenario):
     client, ids, headers, runtime, _ = api
     with session_factory() as session:
@@ -19,7 +19,6 @@ def test_capacity_rejections_and_order_lifecycle_are_explicit(api, session_facto
             piece.dimensiones = {'width_mm':width,'height_mm':height}
             piece.geometria = dict(type='RECTANGULO',width_mm=width,height_mm=height)
             piece.area_mm2 = width * height
-        if scenario=='stock-count': session.get(Plancha,5).cantidad = 51
         if scenario=='oversized-stock-with-usable-source':
             session.add(Plancha(id_plancha=6,ancho_mm=4001,alto_mm=1,cantidad=1,estado=True,
                 fecha_registro=datetime.now(timezone.utc),id_tipo_vidrio=7,espesor_mm=6))
@@ -33,7 +32,7 @@ def test_capacity_rejections_and_order_lifecycle_are_explicit(api, session_facto
         session.commit()
     response = client.post('/api/optimization/comparisons',headers={**headers,'Idempotency-Key':'capacity-'+scenario},json={'order_ids':ids})
     detail, final = None, None
-    if scenario in ('no-fit','oversized-piece','stock-count','raster-estimate','oversized-stock-with-usable-source'):
+    if scenario in ('no-fit','oversized-piece','raster-estimate','oversized-stock-with-usable-source'):
         assert response.status_code == 422, response.text
         detail = response.json()['detail']
         expected = {'no-fit': 'PIECE_DOES_NOT_FIT', 'oversized-piece': 'INVALID_INPUT',

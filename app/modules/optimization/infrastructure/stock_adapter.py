@@ -45,8 +45,6 @@ class InventoryStockAdapter:
     def list_compatible(self, group_key):
         glass, thickness = group_key
         remnants, sheets = self._compatible(group_key)
-        if len(remnants) + sum(sheet.cantidad for sheet in sheets) > self.max_units:
-            raise StockLoadExceeded("Compatible stock exceeds the TA-037 per-material budget.")
         # PLAN §7: date DESC, persisted ID DESC, physical unit ASC.
         remnants.sort(key=lambda r: (r.fecha_registro, r.id_retazo), reverse=True)
         sheets.sort(key=lambda s: (s.fecha_registro, s.id_plancha), reverse=True)
@@ -57,10 +55,11 @@ class InventoryStockAdapter:
         for sheet in sheets:
             geometry = dict(type="RECTANGULO", width_mm=_canonical_measure(sheet.ancho_mm),
                             height_mm=_canonical_measure(sheet.alto_mm))
-            for index in range(1, sheet.cantidad + 1):
+            for index in range(1, min(sheet.cantidad, max(self.max_units - len(result), 0)) + 1):
                 result.append(StockCandidate(
                     source=MaterialSource.SHEET, material_id=sheet.id_plancha, physical_unit_index=index,
                     glass_type_id=glass, thickness_mm=thickness, geometry=geometry,
                     area_mm2=sheet.ancho_mm * sheet.alto_mm,
                 ))
-        return tuple(result)
+        # L-07: con más stock que el tope, entran retazos primero y luego las planchas más recientes.
+        return tuple(result[:self.max_units])

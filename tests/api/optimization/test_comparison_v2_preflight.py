@@ -60,7 +60,6 @@ def test_stock_change_after_read_only_preflight_is_revalidated(api, session_fact
     ('margin', 'PIECE_DOES_NOT_FIT', 422),
     ('irregular_no_fit', 'PIECE_DOES_NOT_FIT', 422),
     ('units', 'LOAD_LIMIT_EXCEEDED', 422),
-    ('stock_units', 'LOAD_LIMIT_EXCEEDED', 422),
     ('angle', 'CONFIG_CONFLICT', 409),
     ('missing_angle', 'CONFIG_CONFLICT', 409),
 ])
@@ -104,7 +103,6 @@ def test_rejection_has_no_writes_workers_or_leaked_reservations(
                 item.geometria = dict(type='RECTANGULO', width_mm=3, height_mm=3)
                 item.area_mm2 = 9
         if invalid == 'units': piece.cantidad = 801  # ACADEMIC-800
-        if invalid == 'stock_units': session.get(Plancha, 5).cantidad = 51
         if invalid == 'angle': config.paso_angular_grados = 10
         if invalid == 'missing_angle': config.paso_angular_grados = None
         session.commit()
@@ -144,6 +142,7 @@ def test_rejection_has_no_writes_workers_or_leaked_reservations(
     ('separation', 'SIN_SOLUCION'),
     ('rotation', 'COMPLETADA'), ('fractional', 'COMPLETADA'),
     ('negative_origin', 'COMPLETADA'), ('circle', 'COMPLETADA'),
+    ('many_stock', 'COMPLETADA'),  # L-07: más de 50 unidades ya no rechaza
 ])
 def test_valid_geometry_runs_all_six_engines_including_no_solution(api, session_factory, scenario, expected):
     client, _, ids, headers, coordinator, _ = api
@@ -151,6 +150,7 @@ def test_valid_geometry_runs_all_six_engines_including_no_solution(api, session_
         config = session.scalar(select(Configuracion))
         sheet = session.get(Plancha, 5)
         if scenario == 'no_stock': sheet.cantidad = 0
+        if scenario == 'many_stock': sheet.cantidad = 51
         if scenario == 'no_fit': sheet.ancho_mm = sheet.alto_mm = 1
         if scenario == 'margin': config.margen_mm = Decimal('0.01')
         if scenario == 'separation':
