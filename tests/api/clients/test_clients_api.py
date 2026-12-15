@@ -22,13 +22,13 @@ FIELDS = {"id_cliente", "nombre_razon_social", "tipo_documento", "numero_documen
 
 @pytest.mark.parametrize("document_type,number,phone,expected", [
     (None, None, None, 422), ("DNI", "71234567", "987654321", 201),
-    ("RUC", "20123456789", None, 201), ("TEST", "71234567", None, 422),
+    ("RUC", "20000000001", None, 201), ("RUC", "20123456789", None, 422), ("RUC", "30000000001", None, 422), ("TEST", "71234567", None, 422),
     (None, "71234567", None, 422), ("DNI", None, None, 422),
     ("DNI", "7123456", None, 422), ("DNI", "712345678", None, 422),
     ("DNI", "71A34567", None, 422), ("RUC", "2012345678", None, 422),
     ("RUC", "201234567890", None, 422), ("RUC", "2012345678A", None, 422),
     ("DNI", "71234567", "98765432", 422), ("DNI", "71234567", "9876543210", 422),
-    ("DNI", "71234567", "98765ABCD", 422),
+    ("DNI", "71234567", "98765ABCD", 422), ("DNI", "71234567", "812345678", 422),
 ])
 def test_client_document_and_phone_contract(client, authenticated, document_type, number, phone, expected):
     response = client.post('/api/clients', headers=authenticated[1], json={
@@ -230,3 +230,101 @@ def test_overlong_name_and_search_are_422_without_writes(client, authenticated, 
     assert client.get("/api/clients", params={"query": "a" * 151}, headers=authenticated[1]).status_code == 422
     with session_factory() as session:
         assert session.scalar(select(func.count()).select_from(Cliente)) == 0
+
+
+def test_patch_corrects_name_and_phone_but_never_the_document(client, authenticated):
+    _, headers = authenticated
+    created = client.post("/api/clients", json=PAYLOAD, headers=headers).json()
+    url = f"/api/clients/{created['id_cliente']}"
+    response = client.patch(url, json={"nombre_razon_social": "  Vidrios Norte SAC ", "telefono": "912345678"}, headers=headers)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["nombre_razon_social"] == "Vidrios Norte SAC" and body["telefono"] == "912345678"
+    assert body["numero_documento"] == created["numero_documento"]
+    # Teléfono opcional: se puede borrar; el nombre queda igual si no se envía.
+    cleared = client.patch(url, json={"telefono": None}, headers=headers).json()
+    assert cleared["telefono"] is None and cleared["nombre_razon_social"] == "Vidrios Norte SAC"
+    assert client.patch(url, json={"numero_documento": "12345678"}, headers=headers).status_code == 422
+    assert client.patch(url, json={"nombre_razon_social": "   "}, headers=headers).status_code == 422
+    assert client.patch(url, json={"telefono": "812345678"}, headers=headers).status_code == 422
+    assert client.patch(url, json={}, headers=headers).status_code == 422
+    assert client.patch("/api/clients/999999", json={"telefono": "912345678"}, headers=headers).status_code == 404
+
+
+def test_patch_requires_authentication(client):
+    assert client.patch("/api/clients/1", json={"telefono": "912345678"}).status_code == 401
+
+
+class _FakeLookup:
+    def __init__(self, result=None, error=None):
+        self.result, self.error, self.calls = result, error, []
+
+    def find(self, document_type, number):
+        self.calls.append((document_type, number))
+        if self.error:
+            raise self.error
+        return self.result
+
+
+@pytest.fixture
+def lookup_override():
+    from main import app
+    from app.modules.clients.presentation.dependencies import get_document_lookup
+
+    def install(fake):
+        app.dependency_overrides[get_document_lookup] = lambda: fake
+        return fake
+    yield install
+    app.dependency_overrides.pop(get_document_lookup, None)
+
+
+def test_lookup_without_token_is_503_friendly(client, authenticated, lookup_override):
+    lookup_override(None)
+    response = client.get("/api/clients/lookup", headers=authenticated[1],
+                          params={"tipo_documento": "DNI", "numero_documento": "71234567"})
+    assert response.status_code == 503
+    assert "a mano" in response.json()["detail"]
+
+
+def test_lookup_returns_name_from_provider(client, authenticated, lookup_override):
+    fake = lookup_override(_FakeLookup({"nombre_razon_social": "EMPRESA PRUEBA SAC",
+                                        "estado": "ACTIVO", "condicion": "HABIDO",
+                                        "direccion": "AV. PRUEBA 123 - LIMA - LIMA - LIMA"}))
+    response = client.get("/api/clients/lookup", headers=authenticated[1],
+                          params={"tipo_documento": "RUC", "numero_documento": "20000000001"})
+    assert response.status_code == 200, response.text
+    assert response.json()["nombre_razon_social"] == "EMPRESA PRUEBA SAC"
+    assert response.json()["direccion"] == "AV. PRUEBA 123 - LIMA - LIMA - LIMA"
+    assert fake.calls == [("RUC", "20000000001")]
+
+
+def test_lookup_rejects_invalid_ruc_before_calling_provider(client, authenticated, lookup_override):
+    fake = lookup_override(_FakeLookup({"nombre_razon_social": "X"}))
+    response = client.get("/api/clients/lookup", headers=authenticated[1],
+                          params={"tipo_documento": "RUC", "numero_documento": "20123456789"})
+    assert response.status_code == 422
+    assert fake.calls == []
+
+
+@pytest.mark.parametrize("error_name, status", [("DocumentNotFoundError", 404), ("DocumentLookupError", 502)])
+def test_lookup_provider_errors_are_mapped(client, authenticated, lookup_override, error_name, status):
+    from app.modules.clients.domain import errors
+    lookup_override(_FakeLookup(error=getattr(errors, error_name)("fallo")))
+    response = client.get("/api/clients/lookup", headers=authenticated[1],
+                          params={"tipo_documento": "DNI", "numero_documento": "71234567"})
+    assert response.status_code == status
+
+
+def test_decolecta_ruc_response_is_mapped_with_fiscal_address():
+    import httpx
+    from app.modules.clients.infrastructure.document_lookup import DecolectaDocumentLookup
+
+    def handler(request):
+        assert request.headers["Authorization"] == "Bearer token-prueba"
+        return httpx.Response(200, json={"razon_social": "EMPRESA PRUEBA SAC", "estado": "ACTIVO",
+                                         "condicion": "HABIDO", "direccion": "AV. PRUEBA 123",
+                                         "distrito": "MIRAFLORES", "provincia": "LIMA", "departamento": "LIMA"})
+    lookup = DecolectaDocumentLookup("token-prueba", client=httpx.Client(transport=httpx.MockTransport(handler)))
+    found = lookup.find("RUC", "20000000001")
+    assert found["direccion"] == "AV. PRUEBA 123 - MIRAFLORES - LIMA - LIMA"
+    assert found["estado"] == "ACTIVO"

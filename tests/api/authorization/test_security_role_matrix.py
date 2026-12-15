@@ -1,6 +1,6 @@
 """TA-QA-006: matriz de seguridad rol × ruta protegida (SPEC §5.2, CA-01 a CA-03).
 
-Cubre las 70 rutas protegidas con los tres roles reales y sus permisos de la
+Cubre las 72 rutas protegidas con los tres roles reales y sus permisos de la
 asignación inicial (ASIGNACION_INICIAL), leídos en memoria:
 - cada ruta declara el permiso de la matriz (RN-06);
 - sin token responde 401 (RN-01);
@@ -70,6 +70,8 @@ ROUTES = [
     ("POST", "/api/orders/import/preview", "orders.create", True),
     ("POST", "/api/orders/import/validate", "orders.create", True),
     ("POST", "/api/clients", "orders.create", True),
+    ("PATCH", "/api/clients/1", "orders.create", True),
+    ("GET", "/api/clients/lookup", "orders.create", False),
     ("PUT", "/api/orders/1", "orders.update", True),
     ("DELETE", "/api/orders/1", "orders.cancel", True),
     # Optimización: inicio
@@ -201,7 +203,7 @@ class Spy:
 
 def spied_dependencies() -> list:
     """Todas las dependencias de servicio y repositorio de las rutas protegidas."""
-    from app.modules.clients.presentation.dependencies import get_client_repository
+    from app.modules.clients.presentation.dependencies import get_client_repository, get_document_lookup
     from app.modules.inventory.presentation.dependencies import get_inventory_service
     from app.modules.optimization.presentation.comparison_routes import (
         get_comparison_runtime,
@@ -237,7 +239,7 @@ def spied_dependencies() -> list:
 
     return [
         get_inventory_service, get_user_repository, get_role_permission_repository,
-        get_client_repository, get_create_order_use_case, get_order_use_case,
+        get_client_repository, get_document_lookup, get_create_order_use_case, get_order_use_case,
         get_list_orders_use_case, get_update_order_use_case, get_cancel_order_use_case,
         get_start_use_case, get_rasterize_use_case, get_run_unit_of_work, get_run_calculator,
         get_stock_counter, get_run_admission, get_visual_store, get_durable_run_uow, get_comparison_uow,
@@ -326,13 +328,13 @@ def is_protected(route) -> bool:
 # --- Coherencia de la matriz con la SPEC y con ASIGNACION_INICIAL ---
 
 def test_matrix_has_the_totals_of_the_spec():
-    """Matriz con FF durable y supervisión: 31 rutas críticas y 52 rechazos."""
-    assert len(ROUTES) == 70
-    assert len({(method, path) for method, path, *_ in ROUTES}) == 70
-    assert sum(critical for *_, critical in ROUTES) == 31
+    """Matriz con FF durable, supervisión y edición de clientes: 32 rutas críticas y 54 rechazos."""
+    assert len(ROUTES) == 72
+    assert len({(method, path) for method, path, *_ in ROUTES}) == 72
+    assert sum(critical for *_, critical in ROUTES) == 32
     denied = {role: sum(role not in EXPECTED_ROLES[permission] for _, _, permission, _ in ROUTES)
               for role in ROLES}
-    assert denied == {ADMIN: 0, WAREHOUSE: 34, OPERATOR: 18}
+    assert denied == {ADMIN: 0, WAREHOUSE: 36, OPERATOR: 18}
     assert {permission for _, _, permission, _ in ROUTES} - {None} == CODIGOS - CAPABILITY_PERMISSIONS
 
 
@@ -350,7 +352,7 @@ def test_matrix_covers_exactly_the_protected_routes_of_the_app():
     protected = {(method, resolved_path)
                  for resolved_path, route in resolved_api_routes() if is_protected(route)
                  for method in route.methods}
-    assert len(protected) == 70, sorted(protected)
+    assert len(protected) == 72, sorted(protected)
     matrix = {(method, matching_route(method, path)[0]) for method, path, *_ in ROUTES}
     assert matrix == protected
 

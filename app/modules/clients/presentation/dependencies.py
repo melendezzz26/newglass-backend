@@ -10,3 +10,10 @@ def get_client_repository(db: Session = Depends(get_database_session)) -> Client
     from app.modules.clients.infrastructure.sqlalchemy_client_repository import SqlAlchemyClientRepository
 
     return SqlAlchemyClientRepository(db)
+
+
+
+def get_document_lookup():
+    from app.modules.clients.infrastructure.document_lookup import DecolectaDocumentLookup
+
+    return DecolectaDocumentLookup.from_environment()

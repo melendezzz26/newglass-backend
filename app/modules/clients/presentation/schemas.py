@@ -14,6 +14,14 @@ class ClientCreateRequest(BaseModel):
     telefono: StrictStr | None = Field(default=None, max_length=20)
 
 
+class ClientUpdateRequest(BaseModel):
+    """Solo nombre y teléfono: el tipo y número de documento no se editan."""
+    model_config = {"extra": "forbid"}
+
+    nombre_razon_social: StrictStr | None = Field(default=None, max_length=150)
+    telefono: StrictStr | None = Field(default=None, max_length=20)
+
+
 class ClientResponse(BaseModel):
     id_cliente: int
     tipo_documento: str | None
@@ -34,3 +42,10 @@ class ClientResponse(BaseModel):
             estado=client.is_active,
             fecha_registro=client.created_at,
         )
+
+
+class DocumentLookupResponse(BaseModel):
+    nombre_razon_social: str
+    estado: str | None = None
+    condicion: str | None = None
+    direccion: str | None = None
