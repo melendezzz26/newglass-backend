@@ -129,3 +129,29 @@ def test_script_requires_confirmation(prepared, session_factory, monkeypatch, ca
     assert "Publicada la versión 2" in capsys.readouterr().out
     with session_factory() as db:
         assert [c.version for c in current(db)] == [2]
+
+
+def test_publication_can_set_cut_separation_and_margin_keeping_history(prepared, session_factory):
+    """La separación de corte (disco, diamante o agua) se fija con una versión nueva."""
+    with session_factory() as db:
+        old = current(db)[0]
+        before = snapshot(old)
+        result = publish_angular_step_version(db, "O73000001", separation_mm=Decimal("3"),
+                                              margin_mm=Decimal("10"))
+        assert result.changed and result.current_version == before["version"] + 1
+        [new] = current(db)
+        assert (new.separacion_mm, new.margen_mm) == (Decimal("3"), Decimal("10"))
+        assert new.resolucion_raster_mm == before["resolucion_raster_mm"]
+        db.refresh(old)
+        assert snapshot(old) == {**before, "vigente": False}
+        again = publish_angular_step_version(db, "O73000001", separation_mm=Decimal("3"),
+                                             margin_mm=Decimal("10"))
+        assert not again.changed
+
+
+def test_script_rejects_invalid_millimetres():
+    from scripts.publish_configuration import main
+    with pytest.raises(SystemExit):
+        main(["--responsable", "x", "--separacion", "-1"])
+    with pytest.raises(SystemExit):
+        main(["--responsable", "x", "--separacion", "abc"])

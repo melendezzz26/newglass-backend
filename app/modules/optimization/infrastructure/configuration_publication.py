@@ -29,7 +29,12 @@ class PublicationResult:
 
 
 def publish_angular_step_version(db: Session, responsible_username: str | None,
-                                 angular_step=SPRINT_2_ANGULAR_STEP_DEG) -> PublicationResult:
+                                 angular_step=SPRINT_2_ANGULAR_STEP_DEG, *,
+                                 separation_mm=None, margin_mm=None) -> PublicationResult:
+    """Publica una versión nueva. ``separation_mm``/``margin_mm`` en None copian la vigente.
+
+    La separación es el ancho del corte (disco, diamante o agua) entre piezas.
+    """
     try:
         if db.get_bind().dialect.name == "postgresql":
             # Serializa con el seed y con otra publicación simultánea.
@@ -41,7 +46,10 @@ def publish_angular_step_version(db: Session, responsible_username: str | None,
                 "Resuélvelo con el equipo antes de publicar. No se modificó nada."
             )
         previous = current[0]
-        if previous.paso_angular_grados == angular_step:
+        separation = previous.separacion_mm if separation_mm is None else separation_mm
+        margin = previous.margen_mm if margin_mm is None else margin_mm
+        if (previous.paso_angular_grados == angular_step and previous.separacion_mm == separation
+                and previous.margen_mm == margin):
             db.commit()  # Repetir el comando no crea versiones duplicadas.
             return PublicationResult(previous.version, previous.version, changed=False)
 
@@ -54,8 +62,8 @@ def publish_angular_step_version(db: Session, responsible_username: str | None,
             )
         try:
             config = OptimizationConfig(
-                resolution_mm=previous.resolucion_raster_mm, margin_mm=previous.margen_mm,
-                separation_mm=previous.separacion_mm, angular_step_deg=angular_step,
+                resolution_mm=previous.resolucion_raster_mm, margin_mm=margin,
+                separation_mm=separation, angular_step_deg=angular_step,
             )
             discrete_angles(config.angular_step_deg)
             for value in (previous.ancho_min_retazo_mm, previous.alto_min_retazo_mm):
@@ -71,7 +79,7 @@ def publish_angular_step_version(db: Session, responsible_username: str | None,
         previous.vigente = False
         db.add(Configuracion(
             version=version,
-            separacion_mm=previous.separacion_mm, margen_mm=previous.margen_mm,
+            separacion_mm=separation, margen_mm=margin,
             resolucion_raster_mm=previous.resolucion_raster_mm, paso_angular_grados=angular_step,
             ancho_min_retazo_mm=previous.ancho_min_retazo_mm, alto_min_retazo_mm=previous.alto_min_retazo_mm,
             vigente=True, id_usuario_creacion=user.id_usuario, fecha_creacion=datetime.now(timezone.utc),
