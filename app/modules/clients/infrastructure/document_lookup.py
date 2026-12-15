@@ -50,10 +50,18 @@ class DecolectaDocumentLookup:
             name = " ".join(str(part).strip() for part in parts if part and str(part).strip()) or str(data.get("full_name") or "").strip()
             if not name:
                 raise DocumentNotFoundError()
-            return {"nombre_razon_social": name[:150], "estado": None, "condicion": None}
+            return {"nombre_razon_social": name[:150], "estado": None, "condicion": None, "direccion": None}
         name = str(data.get("razon_social") or "").strip()
         if not name:
             raise DocumentNotFoundError()
         return {"nombre_razon_social": name[:150],
                 "estado": str(data["estado"])[:40] if data.get("estado") else None,
-                "condicion": str(data["condicion"])[:40] if data.get("condicion") else None}
+                "condicion": str(data["condicion"])[:40] if data.get("condicion") else None,
+                "direccion": _address(data)}
+
+
+def _address(data: dict) -> str | None:
+    """Dirección fiscal de SUNAT: calle y luego distrito, provincia y departamento."""
+    parts = [data.get("direccion"), data.get("distrito"), data.get("provincia"), data.get("departamento")]
+    text = " - ".join(str(part).strip() for part in parts if part and str(part).strip() not in ("", "-"))
+    return text[:250] or None

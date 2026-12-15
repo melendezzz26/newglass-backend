@@ -288,11 +288,13 @@ def test_lookup_without_token_is_503_friendly(client, authenticated, lookup_over
 
 def test_lookup_returns_name_from_provider(client, authenticated, lookup_override):
     fake = lookup_override(_FakeLookup({"nombre_razon_social": "EMPRESA PRUEBA SAC",
-                                        "estado": "ACTIVO", "condicion": "HABIDO"}))
+                                        "estado": "ACTIVO", "condicion": "HABIDO",
+                                        "direccion": "AV. PRUEBA 123 - LIMA - LIMA - LIMA"}))
     response = client.get("/api/clients/lookup", headers=authenticated[1],
                           params={"tipo_documento": "RUC", "numero_documento": "20000000001"})
     assert response.status_code == 200, response.text
     assert response.json()["nombre_razon_social"] == "EMPRESA PRUEBA SAC"
+    assert response.json()["direccion"] == "AV. PRUEBA 123 - LIMA - LIMA - LIMA"
     assert fake.calls == [("RUC", "20000000001")]
 
 
@@ -311,3 +313,18 @@ def test_lookup_provider_errors_are_mapped(client, authenticated, lookup_overrid
     response = client.get("/api/clients/lookup", headers=authenticated[1],
                           params={"tipo_documento": "DNI", "numero_documento": "71234567"})
     assert response.status_code == status
+
+
+def test_decolecta_ruc_response_is_mapped_with_fiscal_address():
+    import httpx
+    from app.modules.clients.infrastructure.document_lookup import DecolectaDocumentLookup
+
+    def handler(request):
+        assert request.headers["Authorization"] == "Bearer token-prueba"
+        return httpx.Response(200, json={"razon_social": "EMPRESA PRUEBA SAC", "estado": "ACTIVO",
+                                         "condicion": "HABIDO", "direccion": "AV. PRUEBA 123",
+                                         "distrito": "MIRAFLORES", "provincia": "LIMA", "departamento": "LIMA"})
+    lookup = DecolectaDocumentLookup("token-prueba", client=httpx.Client(transport=httpx.MockTransport(handler)))
+    found = lookup.find("RUC", "20000000001")
+    assert found["direccion"] == "AV. PRUEBA 123 - MIRAFLORES - LIMA - LIMA"
+    assert found["estado"] == "ACTIVO"

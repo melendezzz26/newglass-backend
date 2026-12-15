@@ -48,3 +48,4 @@ class DocumentLookupResponse(BaseModel):
     nombre_razon_social: str
     estado: str | None = None
     condicion: str | None = None
+    direccion: str | None = None
