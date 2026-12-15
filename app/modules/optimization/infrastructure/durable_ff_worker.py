@@ -65,7 +65,8 @@ class DurableFFWork:
         if terminal.payload.result is None:
             tx.runs.fail(self.identifier, terminal.payload.diagnostic.termination_reason, claim=self.claim)
         else:
-            tx.runs.save_result(self.identifier, terminal.payload.result, terminal.residuals, claim=self.claim)
+            tx.runs.save_result(self.identifier, terminal.payload.result, terminal.residuals, claim=self.claim,
+                                 policy=terminal.payload.residual_policy)
         if terminal.engine_started:
             tx.worker_jobs.progress.append(self.identifier, "ENGINE_FINISHED",
                 execution_id=self.scope.execution_id, reason=terminal.payload.diagnostic.termination_reason)

@@ -1,7 +1,7 @@
 """HU-018: reglas de cada fila del archivo de importación (SPEC-HU-018 §4 y §5)."""
 import pytest
 
-from app.modules.orders.domain.bulk_import import OBSERVADO, VALIDO, interpret_row, interpret_rows, split_values
+from app.modules.orders.domain.bulk_import import POLYGON_HINT, OBSERVADO, VALIDO, interpret_row, interpret_rows, split_values
 
 PARALLELOGRAM = [[0, 0], [120, 0], [40, 138.564065], [-80, 138.564065]]
 
@@ -79,6 +79,8 @@ def test_the_same_row_always_gives_the_same_vertices():
 ])
 def test_invalid_rows_are_observed_with_their_cause(texto, causas):
     row = interpret_row(9, texto)
+    # A malformed polygon also explains the two accepted formats.
+    causas = causas + ([POLYGON_HINT] if any(c.startswith(("Formato de polígono", "Lado ", "Ángulo ")) for c in causas) else [])
     assert (row.fila, row.texto, row.estado, row.causas) == (9, texto, OBSERVADO, causas)
     assert row.cantidad is None and row.medidas is None
 
@@ -125,3 +127,19 @@ def test_revalidation_keeps_an_emptied_row_as_observed():
     result = interpret_rows([(4, ""), (5, " , "), (6, "C,1,10")], skip_header=False)
     assert [(row.fila, row.estado) for row in result] == [(4, OBSERVADO), (5, OBSERVADO), (6, VALIDO)]
     assert result[0].causas == ["Fila vacía: escribe la pieza o vuelve a cargar el archivo sin esta fila"]
+
+@pytest.mark.parametrize("texto, medidas", [
+    ("R;2;500,5;300", {"width_mm": 500.5, "height_mm": 300.0}),
+    ('R,2,"500,5",300', {"width_mm": 500.5, "height_mm": 300.0}),
+    ("C;3;100", {"radius_mm": 100.0}),
+    ("P;1;{{0;0};{400;0};{400;300};{0;300}}", {"vertices_mm": [[0.0, 0.0], [400.0, 0.0], [400.0, 300.0], [0.0, 300.0]]}),
+    ("P,1,{{0,0},{400,0},{400,300},{0,300}}", {"vertices_mm": [[0.0, 0.0], [400.0, 0.0], [400.0, 300.0], [0.0, 300.0]]}),
+])
+def test_spanish_excel_separators_and_vertex_polygons_are_accepted(texto, medidas):
+    row = interpret_row(1, texto)
+    assert (row.estado, row.medidas, row.causas) == ("VALIDO", medidas, [])
+
+
+def test_piece_smaller_than_ten_millimetres_is_observed():
+    assert interpret_row(1, "R,1,0.5,0.5").causas == [
+        "Cada medida de la pieza debe ser como mínimo 10 mm (ancho, alto o diámetro)."]

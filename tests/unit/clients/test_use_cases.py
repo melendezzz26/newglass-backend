@@ -33,7 +33,7 @@ def test_create_normalizes_outer_spaces_and_uses_server_clock(repository):
 
 @pytest.mark.parametrize("name", ["", " ", "\t\n", None, 42, True, "Nulo\0"])
 def test_invalid_name_never_reaches_persistence(repository, name):
-    with pytest.raises(InvalidClientDataError, match="nombre_razon_social"):
+    with pytest.raises(InvalidClientDataError, match="nombre o razón social"):
         create_client(CreateClientData(name), repository=repository)
     repository.add.assert_not_called()
 

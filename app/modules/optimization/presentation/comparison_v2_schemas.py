@@ -6,7 +6,7 @@ from pydantic import Field, StrictBool, field_validator, model_validator
 
 from ..application.comparison_catalog import METHODS_V2, MethodV2, validate_methods
 from ..application.comparison_v2_contracts import (
-    BEAM_REASONS, ExecutionDiagnostic, TerminationReason,
+    BEAM_ONLY_REASONS, BEAM_REASONS, ExecutionDiagnostic, TerminationReason,
 )
 from . import comparison_schemas as v1
 from .run_schemas import ContractV1, Count, Index, MetricsV1, RunResponseV1, UnitRefV1
@@ -104,7 +104,7 @@ class ExecutionSummaryV2(ExecutionReferenceV2):
         terminal = self.dispatch_state == "TERMINATED"
         if terminal != (self.status != "EN_EJECUCION") or self.placed_units > self.total_units:
             raise ValueError("Dispatch/cycle state or counters are inconsistent")
-        if self.diagnostic and self.diagnostic.termination_reason in BEAM_REASONS and self.method != "M6-BS":
+        if self.diagnostic and self.diagnostic.termination_reason in BEAM_ONLY_REASONS and self.method != "M6-BS":
             raise ValueError("Beam resource reasons identify M6-BS")
         if not terminal:
             if (self.outcome is not None or self.diagnostic is not None or self.result_available
@@ -214,7 +214,7 @@ class ComparisonResultV2(v1.ComparisonResult):
         geometry_view = self.model_copy(update={"unplaced_units": [
             unit.model_copy(update={"reason": "NO_FIT"}) for unit in self.unplaced_units]})
         RunResponseV1.coherent_result(geometry_view)
-        allowed = {"COMPLETED", "NO_FIT"} | (BEAM_REASONS if self.metodo == "M6-BS" else set())
+        allowed = {"COMPLETED", "NO_FIT", "TIME_LIMIT"} | (BEAM_REASONS if self.metodo == "M6-BS" else set())
         if self.termination_reason not in allowed or (self.termination_reason == "COMPLETED") != self.completo:
             raise ValueError("Layout completeness/termination mismatch")
         reason = "NO_FIT" if self.termination_reason == "NO_FIT" else "RESOURCE_LIMIT"

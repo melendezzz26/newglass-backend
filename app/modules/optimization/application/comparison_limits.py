@@ -8,7 +8,8 @@ from dataclasses import dataclass
 import math
 
 MIB = 1024 * 1024
-LARGE_COMPARISON_MIN_UNITS = 200
+# Desde 60 unidades los métodos greedy pasan de 120 s en Heroku (auditoría 12/2026).
+LARGE_COMPARISON_MIN_UNITS = 60
 MAX_LARGE_CALCULATION_SECONDS = 900
 
 

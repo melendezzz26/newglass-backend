@@ -187,17 +187,22 @@ class RunResponseV1(ProgressV1):
         if {u.id_pedido for u in units} != set(self.order_ids):
             raise ValueError("Units must cover the selected orders.")
         stock_map = {(s.material_source, s.material_id, s.stock_unit_index): s for s in self.materials_used}
-        regions = set()
+        regions: dict[tuple, set] = {}
         for region in self.residual_regions:
+            from ..domain.metrics import MAX_RESIDUALS_PER_UNIT
             from ..domain.preparation import bbox_dimensions
             key = region.material_source, region.material_id, region.stock_unit_index
             stock = stock_map.get(key)
-            if stock is None or key in regions or region.area_mm2 != region.width_mm * region.height_mm:
-                raise ValueError('Residual regions require one exact rectangle per used physical stock unit.')
+            # Policy several-admissible-v3 keeps up to MAX_RESIDUALS_PER_UNIT exact rectangles per unit.
+            seen = regions.setdefault(key, set())
+            origin = region.x_mm, region.y_mm
+            if (stock is None or origin in seen or len(seen) >= MAX_RESIDUALS_PER_UNIT
+                    or region.area_mm2 != region.width_mm * region.height_mm):
+                raise ValueError('Residual regions require exact rectangles within the per-unit limit.')
             width, height = bbox_dimensions(stock.geometria.model_dump())
             if region.x_mm + region.width_mm > width or region.y_mm + region.height_mm > height:
                 raise ValueError('Residual region exceeds its stock dimensions.')
-            regions.add(key)
+            seen.add(origin)
         if len(stock_map) != len(self.materials_used):
             raise ValueError("Duplicate physical stock resources.")
         placed = set()

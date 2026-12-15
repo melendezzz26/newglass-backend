@@ -29,6 +29,17 @@ class OrderRepositoryPort(ABC):
     def validate_catalog(self, id_tipo_vidrio: int, espesor_mm: Decimal) -> bool:
         pass
 
+    def material_name(self, id_tipo_vidrio: int) -> str | None:
+        """Nombre del tipo de vidrio para los mensajes; None si no se conoce."""
+        return None
+
+    def sheet_sizes(self, id_tipo_vidrio: int, espesor_mm: Decimal) -> list[tuple[Decimal, Decimal]]:
+        """Medidas (ancho, alto) de las planchas y retazos registrados del material.
+
+        Vacío cuando no hay ninguno: registrar un pedido no exige stock (TA-036).
+        """
+        return []
+
     @abstractmethod
     def create_order(self, id_usuario: int, piezas: List[Dict[str, Any]], *, id_cliente: int) -> int:
         pass

@@ -36,10 +36,10 @@ def calculated(definition, problem, *, partial=False, frozen_minimums=None):
         result, reason, stats = outcome.result, outcome.stop_reason, outcome.statistics
     else:
         result, reason, stats = optimizer.optimize(problem), None, {}
-    result, residuals = calculate_metrics(result, *(frozen_minimums or (1, 1)))
+    result, residuals = calculate_metrics(result, *(frozen_minimums or (1, 1)), policy=ResidualPolicyVersion.MULTI)
     result = replace(result, computation_time_ms=max(0, (perf_counter_ns() - started) // 1_000_000))
     reason = reason or ("COMPLETED" if result.complete else "NO_FIT")
-    policy = None if frozen_minimums is None else ResidualPolicy(version=ResidualPolicyVersion.CORRECTED,
+    policy = None if frozen_minimums is None else ResidualPolicy(version=ResidualPolicyVersion.MULTI,
         minimum_width_mm=frozen_minimums[0], minimum_height_mm=frozen_minimums[1])
     return ExecutionPayloadV2(method=definition.code, result=result, residual_policy=policy,
         diagnostic=ExecutionDiagnostic(origin="ENGINE", termination_reason=reason, statistics=stats)), residuals

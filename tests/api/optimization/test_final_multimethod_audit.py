@@ -114,8 +114,9 @@ def test_real_persisted_policies_geometry_metrics_and_determinism(api, session_f
         result = execution.result
         assert result.method == execution.method and result.complete
         assert result.problem == expected_input
+        # Comparison v1 keeps the single-remnant policy (v2).
         masks = verify_geometry_and_metrics(result, execution.residuals,
-            (current.minimum_width_mm,current.minimum_height_mm))
+            (current.minimum_width_mm,current.minimum_height_mm), max_residuals=1)
         decisions = trace_policy(result)
         # A second independent run retains original method, placement and snapshot.
         direct = ENGINES[execution.method]().optimize(expected_problem(data))

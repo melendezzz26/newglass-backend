@@ -22,6 +22,8 @@ SUPERVISOR_REASONS = frozenset(("GLOBAL_TIME_LIMIT", "TIME_BUDGET_EXCEEDED",
     "MEMORY_BUDGET_EXCEEDED", "EXECUTION_FAILED", "RESULT_SAVE_FAILED",
     "WORKER_STOPPED", "PROCESS_START_FAILED", "CANCELLED"))
 BEAM_REASONS = ENGINE_REASONS - {"COMPLETED", "NO_FIT"}
+# TIME_LIMIT: cualquier método entrega lo que colocó antes de su tiempo máximo.
+BEAM_ONLY_REASONS = BEAM_REASONS - {"TIME_LIMIT"}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -66,7 +68,7 @@ class ExecutionPayloadV2:
         # None is reserved for historical diagnostics which were never captured.
         if self.diagnostic is not None:
             reason = self.diagnostic.termination_reason
-            if reason in BEAM_REASONS and self.method != "M6-BS":
+            if reason in BEAM_ONLY_REASONS and self.method != "M6-BS":
                 raise ValueError("Beam Search resource reason belongs to M6-BS")
             if self.result is None and reason in {"COMPLETED", "NO_FIT"}:
                 raise ValueError("Geometric termination requires an actual result")

@@ -53,7 +53,7 @@ def test_create_order_multiple_pieces(use_case, mock_repo):
 
 def test_create_order_invalid_catalog(use_case, mock_repo):
     mock_repo.validate_catalog.side_effect = [True, False]
-    with pytest.raises(InvalidOrderException, match="Combinación inválida"):
+    with pytest.raises(InvalidOrderException, match="tipo de vidrio seleccionado no existe"):
         use_case.execute(1, [RECTANGLE, RECTANGLE | {"id_tipo_vidrio": 99}], id_cliente=41)
     mock_repo.create_order.assert_not_called()
 
@@ -168,4 +168,5 @@ def test_cancel_state_conflict_comes_from_repository(mock_repo):
 def test_create_order_never_queries_stock_compatibility(use_case, mock_repo):
     mock_repo.get_compatible_stock.side_effect = AssertionError("Stock query forbidden during registration")
     assert use_case.execute(1, [RECTANGLE], id_cliente=41) == 123
-    assert [c[0] for c in mock_repo.method_calls] == ["validate_catalog", "create_order"]
+    # Only the registered sheet sizes are read (to reject a piece that fits none), never stock availability.
+    assert [c[0] for c in mock_repo.method_calls] == ["validate_catalog", "sheet_sizes", "create_order"]

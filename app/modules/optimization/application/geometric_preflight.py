@@ -43,7 +43,7 @@ def validate_individual_feasibility(problem, *, budget=DEFAULT_RUN_LOAD_BUDGET, 
     engines. Exhausting the work limit is not evidence of geometric impossibility.
     """
     if not _FEASIBILITY_LOCK.acquire(blocking=False):
-        raise RunError('RESOURCE_UNAVAILABLE', 'La comprobacion geometrica esta ocupada; reintenta.')
+        raise RunError('RESOURCE_UNAVAILABLE', 'La comprobación geométrica esta ocupada; reintenta.')
     try:
         return _validate_individual_feasibility(problem, budget=budget, max_checks=max_checks)
     finally:
@@ -59,7 +59,7 @@ def _validate_individual_feasibility(problem, *, budget, max_checks):
     try:
         return _search_individual_feasibility(problem, max_checks)
     except RasterPreparationError as error:
-        raise RunError('RESOURCE_UNAVAILABLE', 'No se pudo completar la comprobacion geometrica de forma segura.') from error
+        raise RunError('RESOURCE_UNAVAILABLE', 'No se pudo completar la comprobación geométrica de forma segura.') from error
 
 
 def _search_individual_feasibility(problem, max_checks):
@@ -70,7 +70,7 @@ def _search_individual_feasibility(problem, max_checks):
         nonlocal checks
         checks += 1
         if checks > max_checks:
-            raise RunError('RESOURCE_UNAVAILABLE', 'No se pudo completar la comprobacion geometrica dentro del limite seguro.')
+            raise RunError('RESOURCE_UNAVAILABLE', 'No se pudo completar la comprobación geométrica dentro del límite seguro.')
 
     prepared = prepare_run_geometry(problem, checkpoint=checkpoint)
     for group in problem.groups:
@@ -89,4 +89,4 @@ def _search_individual_feasibility(problem, max_checks):
                 if fits:
                     break
             if not fits:
-                raise RunError('PIECE_DOES_NOT_FIT', 'Una pieza no cabe en ningun material compatible.')
+                raise RunError('PIECE_DOES_NOT_FIT', f'La pieza #{unit.piece_id} del pedido #{unit.order_id} no cabe en ninguna plancha ni retazo compatible. Edita la pieza o registra una plancha más grande.')

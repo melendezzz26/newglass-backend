@@ -9,7 +9,7 @@ from app.modules.optimization.application.engine_execution import EngineExecutio
 from app.modules.optimization.application.errors import ExecutionInterrupted, TimeBudgetExceeded
 from app.modules.optimization.domain.beam_search import BeamSearchLimits, BeamSearchOptimizer
 from app.modules.optimization.domain.hole_filling import HoleFillingLimits, HoleFillingOptimizer
-from app.modules.optimization.domain.metrics import calculate_metrics
+from app.modules.optimization.domain.metrics import ResidualPolicyVersion, calculate_metrics
 from app.modules.optimization.domain.preparation import prepare_group_units
 from app.modules.optimization.domain.problem import MaterialSource
 from app.modules.optimization.infrastructure.comparison_v2_snapshot import encode_result_v4, decode_result_v4
@@ -61,7 +61,7 @@ def test_direct_and_adapted_parity_including_native_observation(definition, prob
     else:
         raw = optimizer.optimize(problem, lambda f: native_events.append(("milestone", f)),
                                  on_visual=lambda f: native_events.append(("visual", f)))
-    expected, residuals = calculate_metrics(raw, 1, 1)
+    expected, residuals = calculate_metrics(raw, 1, 1, policy=ResidualPolicyVersion.MULTI)
     adapted = EngineExecutionAdapter(definition.code).execute(scope(definition.code), problem,
                                                            on_observation=observed.append)
     assert adapted.error_type is None and adapted.payload.result is not None
