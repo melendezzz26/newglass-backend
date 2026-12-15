@@ -42,6 +42,11 @@ def test_maximum_database_quantity_is_rejected_quickly_without_expansion(run_api
             s.scalar(select(Pieza).where(Pieza.id_pedido == ids[0])).cantidad = MAX_INT
         s.commit()
     response, elapsed = timed_post(client, ids, headers)
+    if target == "stock":
+        # L-07: el stock enorme ya no rechaza; solo entran las primeras unidades y sigue siendo rápido.
+        assert response.status_code < 300, response.text
+        assert elapsed < 5
+        return
     assert response.status_code == 422, response.text
     limit = ErrorResponseV1.model_validate(response.json()).detail.limit
     expected = "stock_units_per_material" if target == "stock" else "units_per_run"

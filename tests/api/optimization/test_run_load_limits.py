@@ -57,16 +57,16 @@ def test_units_at_exact_limit_are_accepted(run_api, session_factory):
     assert events[0]["data"]["total_units"] == 300
 
 
-def test_stock_over_limit_answer_422_with_material_scope(run_api, session_factory):
+def test_stock_over_limit_is_accepted_using_only_the_first_units(run_api, session_factory):
+    """L-07: tener mucho stock ya no rechaza; el cálculo usa solo las primeras 50 unidades."""
     client, ids, headers, *_ = run_api
     with session_factory() as s:
-        s.get(Plancha, 5).cantidad = 1000  # una sola fila; se cuenta sin expandir
+        s.get(Plancha, 5).cantidad = 1000  # una sola fila; no se expande más allá del tope
         s.commit()
-    before = snapshot(session_factory, ids)
-    detail = assert_load_limit(client.post(BASE, json={"order_ids": ids}, headers=headers),
-                               "stock_units_per_material", 50, 1000)
-    assert detail.limit.scope["id_tipo_vidrio"] == 7 and Decimal(detail.limit.scope["espesor_mm"]) == 6
-    assert snapshot(session_factory, ids) == before
+    response = client.post(BASE, json={"order_ids": ids}, headers=headers)
+    assert response.status_code < 300, response.text
+    with session_factory() as s:
+        assert s.get(Plancha, 5).cantidad == 1000
 
 
 def test_stock_at_exact_limit_is_accepted_and_inventory_is_not_consumed(run_api, session_factory):

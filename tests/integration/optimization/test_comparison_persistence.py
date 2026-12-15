@@ -7,6 +7,8 @@ from functools import partial
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
+from decimal import Decimal
+
 import pytest
 from sqlalchemy import event, func, select
 
@@ -234,15 +236,18 @@ def test_invalid_and_commit_failure_leave_no_mutations(session_factory, comparis
         assert [s.get(Pedido, i).estado for i in ids] == ["PENDIENTE"] * 2
 
 
-def test_large_stock_rejected_before_expansion_and_no_child_rows(session_factory, comparison_setup):
+def test_large_stock_is_accepted_without_expanding_past_the_cap(session_factory, comparison_setup):
+    """L-07: 100000 unidades en una fila ya no rechazan; solo se capturan las primeras 50."""
+    from app.modules.optimization.infrastructure.comparison_stock import SqlComparisonStock
     with session_factory() as s:
         s.get(Plancha, 5).cantidad = 100000
         s.commit()
-    with pytest.raises(RunError) as error:
-        accept(comparison_setup)
-    assert error.value.code == "LOAD_LIMIT_EXCEEDED"
     with session_factory() as s:
-        assert s.scalar(select(func.count()).select_from(Optimizacion)) == 0
+        captured = SqlComparisonStock(s).capture({(7, Decimal(6)): 1})
+    assert len(captured[(7, Decimal(6))]) == 50
+    accept(comparison_setup)
+    with session_factory() as s:
+        assert s.scalar(select(func.count()).select_from(Optimizacion)) == 1
 
 
 def test_save_failure_rolls_back_child_metrics_and_keeps_input(session_factory, comparison_setup):
