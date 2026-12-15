@@ -104,6 +104,12 @@ def test_unreadable_files_are_rejected_without_details(name, content):
     assert str(error.value) == "No se pudo leer el archivo. Verifica el formato."
 
 
+def test_csv_saved_by_spanish_excel_in_windows_1252_is_read():
+    # Excel en español guarda «CSV (delimitado por comas)» en Windows-1252, no en UTF-8.
+    content = "Forma,Cantidad,Medidas (año 2026)\nR,2,800,600\n".encode("cp1252")
+    assert read_rows("piezas.csv", content) == [(1, "Forma,Cantidad,Medidas (año 2026)"), (2, "R,2,800,600")]
+
+
 def test_file_name_never_keeps_paths():
     assert file_name("C:\\Users\\Ana\\piezas.csv") == "piezas.csv"
     assert file_name("../../piezas.xlsx") == "piezas.xlsx"

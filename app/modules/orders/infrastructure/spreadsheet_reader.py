@@ -33,11 +33,25 @@ def read_rows(filename, content):
     raise ImportFileError("Selecciona un archivo .csv o .xlsx.")
 
 
-def _csv_rows(content):
+def _csv_text(content):
+    """UTF-8 primero; si no, Windows-1252, que es como Excel en español guarda «CSV (delimitado por comas)».
+
+    Un byte nulo indica UTF-16 u otro binario: se rechaza en vez de leer basura.
+    """
     try:
-        text = content.decode("utf-8-sig")
+        return content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        pass
+    if b"\x00" in content:
+        raise ImportFileError(UNREADABLE)
+    try:
+        return content.decode("cp1252")
     except UnicodeDecodeError as error:
         raise ImportFileError(UNREADABLE) from error
+
+
+def _csv_rows(content):
+    text = _csv_text(content)
     lines = text.splitlines()
     if len(lines) > MAX_SCANNED_ROWS:
         raise ImportFileError(TOO_MANY_ROWS)
