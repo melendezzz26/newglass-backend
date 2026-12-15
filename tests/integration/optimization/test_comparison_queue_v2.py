@@ -344,4 +344,6 @@ def test_concurrent_v4_confirmations_cannot_consume_shared_stock_twice(queue_api
         results = list(pool.map(simultaneous, ("A", "O")))
     assert sorted(r.status_code for r in results) == [200, 409]
     assert next(r for r in results if r.status_code == 409).json()["detail"]["code"] == "STOCK_CONFLICT"
-    assert inventory(api) == (0, 1, 1)
+    # Policy v3 may leave several remnants of the one consumed sheet; each one is recorded once.
+    created = next(r for r in results if r.status_code == 200).json()["receipt"]["remnants_created"]
+    assert len(created) >= 1 and inventory(api) == (0, len(created), 1)

@@ -32,16 +32,21 @@ def result_after_confirmation(result, created_areas):
 
 
 def confirmed_residual_view(result, residuals, confirmation, *, versioned):
+    # Versioned receipts identify each remnant by its source AND position: policy v3
+    # creates up to three remnants from one physical unit. Legacy receipts keep one per unit.
     created = {}
     for remnant in confirmation["receipt"]["remnants_created"]:
         source = remnant["source"]
         key = (source["source"], source["material_id"], source["physical_unit_index"])
+        if versioned:
+            key += (Decimal(remnant["x_mm"]), Decimal(remnant["y_mm"]))
         if versioned and key in created:
-            raise ValueError("Confirmation receipt duplicates a physical source")
+            raise ValueError("Confirmation receipt duplicates a remnant")
         created[key] = remnant
     persisted = []
     for residual in residuals:
-        remnant = created.get((residual.material_source, residual.material_id, residual.stock_unit_index))
+        key = (residual.material_source, residual.material_id, residual.stock_unit_index)
+        remnant = created.get(key + (residual.x_mm, residual.y_mm) if versioned else key)
         if remnant is None:
             continue
         if versioned and (Decimal(remnant["x_mm"]), Decimal(remnant["y_mm"]), Decimal(remnant["exact_area_mm2"])) != (
@@ -193,9 +198,11 @@ class SqlConfirmationRepository:
 
     def create_residuals(self, residuals, context):
         stocks = {s.identity: s for s in context.run.result.materials_used}
-        created = []
+        created, per_unit = [], {}
         for r in residuals:
             source = stocks[(MaterialSource(r.material_source), r.material_id, r.stock_unit_index)]
+            # Several remnants of one unit (policy v3): the first keeps the historical code.
+            per_unit[source.identity] = per_unit.get(source.identity, 0) + 1
             try:
                 geometry = dict(type="RECTANGULO", width_mm=raster_number(r.width_mm), height_mm=raster_number(r.height_mm))
                 area = calculate_area_mm2(geometry)  # Public Inventory rule, including NUMERIC(18,2) precision.
@@ -204,6 +211,8 @@ class SqlConfirmationRepository:
                 continue
             marker = 'P' if source.source is MaterialSource.SHEET else 'R'
             code = f"{context.run.result.method}-{context.run.optimization_id}-{marker}{source.material_id}-{source.physical_unit_index}"
+            if per_unit[source.identity] > 1:
+                code += f"-{per_unit[source.identity]}"
             if self.session.scalar(select(Retazo.id_retazo).where(Retazo.codigo == code)) is not None:
                 raise RunError("STATE_CONFLICT", "El código del retazo resultante ya existe; solicita revisión.")
             row = Retazo(codigo=code, id_tipo_vidrio=source.glass_type_id, espesor_mm=source.thickness_mm,

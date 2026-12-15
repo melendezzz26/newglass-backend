@@ -1,16 +1,30 @@
 from app.modules.clients.domain.errors import InvalidClientDataError
 
 
+FIELD_LABELS = {
+    "nombre_razon_social": "El nombre o razón social",
+    "tipo_documento": "El tipo de documento",
+    "numero_documento": "El número de documento",
+    "telefono": "El celular",
+    "document": "El documento",
+    "query": "El texto de búsqueda",
+}
+
+
+def _label(field: str) -> str:
+    return FIELD_LABELS.get(field, field)
+
+
 def normalize_text(value: str, field: str) -> str:
     if not isinstance(value, str) or "\0" in value:
-        raise InvalidClientDataError(f"{field} debe ser texto válido, sin caracteres nulos.")
+        raise InvalidClientDataError(f"{_label(field)} debe ser texto válido, sin caracteres nulos.")
     return value.strip()
 
 
 def required_text(value: str, field: str) -> str:
     result = normalize_text(value, field)
     if not result:
-        raise InvalidClientDataError(f"{field} no puede estar vacío.")
+        raise InvalidClientDataError(f"{_label(field)} no puede estar vacío.")
     return result
 
 

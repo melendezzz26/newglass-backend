@@ -66,7 +66,8 @@ def calculation_worker_v2(scope_values, payload, minimums, connection, gate, sta
             wall_started, cpu_started = time.time_ns(), time.process_time_ns()
         adapted = EngineExecutionAdapter(scope.method, beam_limits=beam_limits).execute(scope, problem,
             minimum_width_mm=Decimal(minimums[0]), minimum_height_mm=Decimal(minimums[1]),
-            checkpoint=checkpoint, on_observation=observe if observed else None)
+            checkpoint=checkpoint, on_observation=observe if observed else None,
+            time_budget_seconds=max(0.0, budget.calculation_seconds - (time.monotonic() - started_clock.value)))
         if measure:
             print("bounded_engine_measurement " + json.dumps(dict(
                 comparison_id=scope.comparison_id, execution_id=scope.execution_id,

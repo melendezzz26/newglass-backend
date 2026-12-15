@@ -2,7 +2,7 @@ from typing import List, Dict, Any
 from decimal import Decimal
 from app.modules.clients.application.ports import ClientLookup
 from .ports import OrderMutationResult, OrderRepositoryPort
-from ..domain.geometry import GeometryValidator
+from ..domain.geometry import GeometryValidator, describe_piece, fits_in_sheet, validate_minimum_extent
 from ..domain.limits import MAX_ORDER_UNITS
 from ..domain.exceptions import (
     InvalidGeometryException,
@@ -21,6 +21,51 @@ def validate_order_quantities(pieces):
         total += quantity
         if total > MAX_ORDER_UNITS:
             raise InvalidOrderException(f"El pedido no puede superar {MAX_ORDER_UNITS} unidades en total.")
+
+def _name(repository, id_tipo_vidrio):
+    name = repository.material_name(id_tipo_vidrio)
+    return name if isinstance(name, str) and name.strip() else None
+
+
+def _material_label(repository, id_tipo_vidrio, espesor_mm):
+    name = _name(repository, id_tipo_vidrio)
+    thickness = f"{Decimal(espesor_mm).normalize():f}"
+    return f"{name} de {thickness} mm" if name else f"el vidrio seleccionado de {thickness} mm"
+
+
+def invalid_material_message(repository, id_tipo_vidrio, espesor_mm):
+    name = _name(repository, id_tipo_vidrio)
+    thickness = f"{Decimal(espesor_mm).normalize():f}"
+    if name:
+        return f"El vidrio {name} no está disponible en {thickness} mm. Elige otro espesor."
+    return "El tipo de vidrio seleccionado no existe o está inactivo. Elige otro."
+
+
+def validate_pieces_fit(repository, piezas_validadas):
+    """La pieza debe caber en alguna plancha o retazo registrado de su material.
+
+    Si el material todavía no tiene planchas registradas no se bloquea (TA-036):
+    el optimizador lo comprobará cuando llegue el stock.
+    """
+    sizes = {}
+    for number, piece in enumerate(piezas_validadas, start=1):
+        try:
+            validate_minimum_extent(piece["geometria"])
+        except ValueError as error:
+            raise InvalidGeometryException(f"Pieza {number}: {error}") from error
+        key = (piece["id_tipo_vidrio"], piece["espesor_mm"])
+        if key not in sizes:
+            found = repository.sheet_sizes(*key)
+            sizes[key] = list(found) if isinstance(found, (list, tuple)) else []
+        available = sizes[key]
+        if not available or any(fits_in_sheet(piece["geometria"], w, h) for w, h in available):
+            continue
+        largest = max(available, key=lambda size: size[0] * size[1])
+        raise InvalidGeometryException(
+            f"La pieza {number} ({describe_piece(piece['geometria'])}) no cabe en ninguna plancha ni retazo "
+            f"de {_material_label(repository, *key)}. La plancha más grande mide "
+            f"{Decimal(largest[0]).normalize():f} × {Decimal(largest[1]).normalize():f} mm.")
+
 
 class CreateOrderUseCase:
     def __init__(self, repository: OrderRepositoryPort, clients: ClientLookup):
@@ -51,7 +96,7 @@ class CreateOrderUseCase:
             pareja = (id_tipo_vidrio, espesor_mm)
             if pareja not in parejas_validadas:
                 if not self.repository.validate_catalog(id_tipo_vidrio, espesor_mm):
-                    raise InvalidOrderException(f"Combinación inválida de tipo de vidrio ({id_tipo_vidrio}) y espesor ({espesor_mm}).")
+                    raise InvalidOrderException(invalid_material_message(self.repository, id_tipo_vidrio, espesor_mm))
                 parejas_validadas.add(pareja)
             tipo_forma = p.get("tipo_forma")
             cantidad = p.get("cantidad", 0)
@@ -116,6 +161,7 @@ class CreateOrderUseCase:
 
         # TA-036: registrar no exige stock. La consulta compatible pertenece
         # al flujo posterior de Optimization; el catálogo sí sigue validándose.
+        validate_pieces_fit(self.repository, piezas_validadas)
         return self.repository.create_order(id_usuario, piezas_validadas, id_cliente=id_cliente)
 
 
@@ -187,7 +233,7 @@ class UpdateOrderUseCase:
             pareja = (id_tipo_vidrio, espesor_mm)
             if pareja not in parejas_validadas:
                 if not self.repository.validate_catalog(id_tipo_vidrio, espesor_mm):
-                    raise InvalidOrderException(f"Combinación inválida de tipo de vidrio ({id_tipo_vidrio}) y espesor ({espesor_mm}).")
+                    raise InvalidOrderException(invalid_material_message(self.repository, id_tipo_vidrio, espesor_mm))
                 parejas_validadas.add(pareja)
             tipo_forma = p.get("tipo_forma")
             cantidad = p.get("cantidad", 0)
@@ -233,6 +279,7 @@ class UpdateOrderUseCase:
             piezas_validadas[-1].update(id_tipo_vidrio=id_tipo_vidrio, espesor_mm=espesor_mm)
 
         # The repository's locked result is authoritative for existence/state.
+        validate_pieces_fit(self.repository, piezas_validadas)
         result = self.repository.update_order(id_pedido, piezas_validadas)
         if result is OrderMutationResult.NOT_FOUND:
             raise OrderNotFoundException("Pedido no encontrado.")

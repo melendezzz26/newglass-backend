@@ -98,8 +98,9 @@ def test_memory_overrides_are_explicit_and_leave_dyno_headroom(monkeypatch):
 def test_extended_time_is_explicit_and_only_applies_to_large_comparisons():
     from types import SimpleNamespace
 
-    small = SimpleNamespace(units=range(199))
-    large = SimpleNamespace(units=range(200))
+    from app.modules.optimization.application.comparison_limits import LARGE_COMPARISON_MIN_UNITS
+    small = SimpleNamespace(units=range(LARGE_COMPARISON_MIN_UNITS - 1))
+    large = SimpleNamespace(units=range(LARGE_COMPARISON_MIN_UNITS))
     baseline = resource_runtime.configured_policy({})
     profile = resource_runtime.configured_policy({'NEWGLASS_COMPARISON_LARGE_SECONDS':'900'})
     assert baseline.for_problem(large) == ComparisonBudget()

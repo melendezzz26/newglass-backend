@@ -274,7 +274,9 @@ def test_two_apis_two_reclaimers_and_api_restart_do_not_interrupt_calculation(wo
     repeated = confirm(winner, api_b, state)
     receipt = next(response.json() for response in confirmed if response.status_code == 200)
     assert repeated.status_code == 200 and repeated.json() == receipt
-    assert inventory(data) == (0, 1, 1)
+    # Política several-admissible-v3: una plancha puede dejar varios retazos.
+    stock = inventory(data)
+    assert stock[0] == 0 and stock[2] == 1 and 1 <= stock[1] <= 3
 
 
 def test_dead_worker_keeps_slot_and_fences_stale_token(worker_db):
@@ -768,7 +770,9 @@ def test_durable_ff_owns_the_shared_slot_across_api_restart_and_concurrent_confi
             json={"execution_id": selected["selected_execution_id"], "expected_version": selected["version"]})
         responses = [confirm_ff.result(), confirm_v2.result()]
     assert sorted(r.status_code for r in responses) == [200, 409], [r.text for r in responses]
-    assert inventory(data) == (0, 1, 1)
+    # Política several-admissible-v3: una plancha puede dejar varios retazos.
+    expected = inventory(data)
+    assert expected[0] == 0 and expected[2] == 1 and 1 <= expected[1] <= 3
     if responses[0].status_code == 200:
         repeat = b.post(f"{RUNS}/{first}/confirm", headers=data.headers["A"])
         assert repeat.status_code == 409 and repeat.json()["detail"]["code"] == "ALREADY_CONFIRMED"
@@ -777,7 +781,7 @@ def test_durable_ff_owns_the_shared_slot_across_api_restart_and_concurrent_confi
             headers={**data.headers["O"], "Idempotency-Key": "qa-ff-v2-confirm"},
             json={"execution_id": selected["selected_execution_id"], "expected_version": selected["version"]})
         assert repeat.status_code == 200 and repeat.json() == responses[1].json()
-    assert inventory(data) == (0, 1, 1)
+    assert inventory(data) == expected
 
 
 def test_ff_waits_during_v2_and_uses_opportunity_after_verified_close(worker_db):

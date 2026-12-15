@@ -9,7 +9,7 @@ import math
 import re
 from dataclasses import dataclass, field
 
-from .geometry import GeometryValidator
+from .geometry import GeometryValidator, validate_minimum_extent
 from .polygon_construction import MAX_FREE_ANGLES, MISSING_ANGLES, build_polygon
 
 VALIDO = "VALIDO"
@@ -54,6 +54,37 @@ def split_values(text):
         return None
     values.append("".join(current).strip())
     return values
+
+
+_QUOTED_DECIMAL = re.compile(r'"\s*([+-]?\d+),(\d+)\s*"')
+POLYGON_HINT = ("Escribe el polígono como pares {lado,ángulo}, por ejemplo P,1,{{1000,90},{500,90},{1000,90},{500,90}}, "
+                "o como vértices empezando en {0,0}, por ejemplo P,1,{{0,0},{1000,0},{1000,500},{0,500}}")
+
+
+def normalize_separators(text):
+    """Acepta lo que guarda Excel en español: ``;`` entre valores y coma decimal.
+
+    - ``"500,5"`` entre comillas es un decimal con coma.
+    - Si la fila usa ``;``, la coma es decimal. Dentro de las llaves de un polígono
+      se respeta la coma como separador cuando allí no aparece ningún ``;``.
+    """
+    text = _QUOTED_DECIMAL.sub(r"\1.\2", text).replace('"', "")
+    if ";" not in text:
+        return text
+    inner_semicolon = re.search(r"\{[^{}]*;[^{}]*\}", text) is not None
+    result, depth = [], 0
+    for char in text:
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+        if char == ";":
+            result.append(",")
+        elif char == "," and (depth == 0 or inner_semicolon):
+            result.append(".")
+        else:
+            result.append(char)
+    return "".join(result)
 
 
 def _number(text):
@@ -156,6 +187,8 @@ def _polygon(values, causes):
     if len(pairs) > MAX_POLYGON_SIDES:
         causes.append(f"El polígono supera el máximo de {MAX_POLYGON_SIDES} lados")
         return None
+    if _number(pairs[0][0]) == 0 and _number(pairs[0][1] or "x") == 0:
+        return _polygon_vertices(pairs, causes)
     sides, angles = [], []
     for number, (side_text, angle_text) in enumerate(pairs, start=1):
         side = _positive(side_text)
@@ -183,6 +216,25 @@ def _polygon(values, causes):
     return {"vertices_mm": vertices}
 
 
+def _polygon_vertices(pairs, causes):
+    """Vértices ``{x,y}`` en milímetros, el primero en ``{0,0}`` (como en el formulario)."""
+    vertices = []
+    for number, (x_text, y_text) in enumerate(pairs, start=1):
+        x, y = _number(x_text), _number(y_text)
+        if x is None or y is None or x < 0 or y < 0:
+            causes.append(f"Vértice {number} inválido: usa números mayores o iguales a 0")
+        else:
+            vertices.append([x, y])
+    if causes:
+        return None
+    try:
+        GeometryValidator.validate_convex_polygon(vertices)
+    except ValueError as error:
+        causes.append(str(error))
+        return None
+    return {"vertices_mm": vertices}
+
+
 def interpret_row(fila, texto):
     """Interpreta una fila con contenido. Nunca lanza: los errores quedan como causas."""
     row = RowResult(fila=fila, texto=texto.strip())
@@ -191,14 +243,15 @@ def interpret_row(fila, texto):
         causes.append(EMPTY_ROW)
         row.estado = OBSERVADO
         return row
-    values = split_values(row.texto)
-    letter = (values or row.texto.split(","))[0].strip().upper()
+    text = normalize_separators(row.texto)
+    values = split_values(text)
+    letter = (values or text.split(","))[0].strip().upper()
     row.tipo_forma = SHAPES.get(letter)
     if row.tipo_forma is None:
         causes.append("Tipo de pieza desconocido")
     if values is None:
         if row.tipo_forma == "POLIGONO_CONVEXO":
-            causes.append("Formato de polígono inválido")
+            causes.extend(["Formato de polígono inválido", POLYGON_HINT])
         else:
             causes.append("Formato de fila inválido")
         row.estado = OBSERVADO
@@ -211,6 +264,13 @@ def interpret_row(fila, texto):
         row.medidas = _rectangle(measures, causes)
     elif row.tipo_forma == "POLIGONO_CONVEXO":
         row.medidas = _polygon(measures, causes)
+        if any(cause.startswith(("Formato de polígono", "Lado ", "Ángulo ")) for cause in causes):
+            causes.append(POLYGON_HINT)
+    if row.medidas is not None:
+        try:
+            validate_minimum_extent({"type": row.tipo_forma, **row.medidas})
+        except ValueError as error:
+            causes.append(str(error))
     if causes:
         row.estado, row.cantidad, row.medidas = OBSERVADO, None, None
     return row
@@ -218,12 +278,12 @@ def interpret_row(fila, texto):
 
 def is_header(texto):
     """Solo se reconoce el encabezado documentado, sin depender de heurísticas."""
-    values = split_values(texto)
+    values = split_values(normalize_separators(texto))
     return values is not None and [value.casefold() for value in values] == ["tipo", "cantidad", "medidas"]
 
 
 def _has_content(texto):
-    return bool(texto.strip().strip(",").strip())
+    return bool(texto.strip().strip(",;").strip())
 
 
 def interpret_rows(rows, skip_header=True):

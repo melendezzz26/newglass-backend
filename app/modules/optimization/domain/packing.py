@@ -1,5 +1,6 @@
 """Shared, lazy raster packing traversal; selectors only choose feasible sources."""
 from collections.abc import Callable, Iterable
+from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 from decimal import Decimal, localcontext
 from functools import cached_property
@@ -178,6 +179,33 @@ def _feasible_candidates(group, source, orientations, prepared, layouts, config,
                 break
 
 
+class SoftStop:
+    """Tiempo máximo "suave" de un método greedy: deja de tomar piezas nuevas y
+    entrega lo que ya colocó, en vez de perder todo al llegar al límite duro.
+
+    La primera pasada que llega a la hora fija cuántas unidades se procesaron; las
+    pasadas siguientes del mismo método (HF compara y repite) se cortan en esa misma
+    unidad, así el resultado repetido es idéntico.
+    """
+
+    def __init__(self, deadline: float, clock: Callable[[], float] | None = None):
+        import time
+        self.deadline, self.clock = deadline, clock or time.monotonic
+        self.cap: int | None = None
+
+    @property
+    def reached(self) -> bool:
+        return self.cap is not None
+
+    def allows(self, processed: int) -> bool:
+        if self.cap is None and self.clock() >= self.deadline:
+            self.cap = processed
+        return self.cap is None or processed < self.cap
+
+
+SOFT_STOP: ContextVar[SoftStop | None] = ContextVar("pack_soft_stop", default=None)
+
+
 def pack(problem: OptimizationProblem, on_event: Callable[[FirstFitEvent], None] | None = None,
          *, select: Callable[[Iterable[FeasibleCandidate]], FeasibleCandidate | None] | None = None,
          checkpoint: Callable[[], None] | None = None,
@@ -221,10 +249,17 @@ def pack(problem: OptimizationProblem, on_event: Callable[[FirstFitEvent], None]
             on_event(FirstFitEvent(kind=kind, group_key=group.key, unit=unit, placement=placement,
                                   placed_units=len(placements), total_units=total))
 
+    soft_stop = SOFT_STOP.get()
+    stopped = False
     for group in problem.groups:
+        if stopped:
+            break
         emit("group_started", group)
         for unit in group.units:
             checkpoint()
+            if soft_stop is not None and not soft_stop.allows(processed):
+                stopped = True
+                break
             emit("piece_started", group, unit)
             orientations = prepared.orientations(unit)
             def observe(stock, orientation):
@@ -262,5 +297,6 @@ def pack(problem: OptimizationProblem, on_event: Callable[[FirstFitEvent], None]
                 processed += 1
                 visual('piece_unplaced', unit=unit)
             # Failure for one unit does not suppress attempts for subsequent units.
-        emit("group_completed", group)
+        if not stopped:
+            emit("group_completed", group)
     return OptimizationResult(problem=problem, placements=tuple(placements))

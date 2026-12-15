@@ -42,7 +42,7 @@ def witness(problem):
     result = OptimizationResult(problem=problem, placements=tuple(placements))
     result, residuals = calculate_metrics(result, *MINIMUMS)
     assert result.complete
-    validate(result, residuals, MINIMUMS)
+    validate(result, residuals, MINIMUMS, max_residuals=1)
     return result
 
 

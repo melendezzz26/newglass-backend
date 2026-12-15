@@ -28,7 +28,7 @@ def interval_oracle(rows, columns):
     return None if best is None else best[1]
 
 
-def validate(result, residuals, minimums):
+def validate(result, residuals, minimums, max_residuals=None):
     assert result.placed_units == len(result.placements)
     for placement in result.placements:
         assert placement.piece.material_key == placement.stock.material_key
@@ -37,7 +37,10 @@ def validate(result, residuals, minimums):
     # modules and results are untouched; the original helper remains on disk.
     from unittest.mock import patch
     with patch('tests.optimization.final_audit_support.largest_rectangle_oracle', interval_oracle):
-        verify_geometry_and_metrics(result, residuals, minimums)
+        if max_residuals is None:
+            verify_geometry_and_metrics(result, residuals, minimums)
+        else:
+            verify_geometry_and_metrics(result, residuals, minimums, max_residuals)
     return {"valid": True, "oracle": "raw raster bits + independent residual enumeration",
             "implementation": "interval-bit-runs (equivalent to original row-interval oracle)",
             "checks": ["containment", "overlap", "material", "thickness", "margin",

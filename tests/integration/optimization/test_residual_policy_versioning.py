@@ -76,7 +76,7 @@ def measured_payload(packed, version):
 @pytest.fixture
 def selected_case(setup_v2, running_case):
     current, packed = running_case
-    payload, residuals = measured_payload(packed, ResidualPolicyVersion.CORRECTED)
+    payload, residuals = measured_payload(packed, ResidualPolicyVersion.MULTI)
     with setup_v2[2]() as tx:
         current = tx.comparisons_v2.save_execution(current.comparison_id, current.executions[0].execution_id,
                                                   payload, residuals, current.version)
@@ -93,10 +93,10 @@ def stored_pattern(factory, execution_id):
         return deepcopy(session.get(EjecucionOptimizacion, execution_id).patron_resultado)
 
 
-@pytest.mark.parametrize("version", [None, ResidualPolicyVersion.LEGACY])
+@pytest.mark.parametrize("version", [None, ResidualPolicyVersion.LEGACY, ResidualPolicyVersion.CORRECTED])
 def test_new_execution_writer_requires_corrected_policy(version, running_case, setup_v2, session_factory):
     current, packed = running_case
-    payload, residuals = measured_payload(packed, version or ResidualPolicyVersion.CORRECTED)
+    payload, residuals = measured_payload(packed, version or ResidualPolicyVersion.MULTI)
     if version is None:
         payload = replace(payload, residual_policy=None)
     identifier = current.executions[0].execution_id

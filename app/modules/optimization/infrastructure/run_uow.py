@@ -171,7 +171,7 @@ class SqlRunRepository:
             raise RunError("RECOVERY_BLOCKED", "La solicitud y el trabajo operativo de FF difieren.")
         return row
 
-    def save_result(self, optimization_id, result, residuals, *, claim=None):
+    def save_result(self, optimization_id, result, residuals, *, claim=None, policy=None):
         row = self._lock_write(optimization_id, claim)
         if row.estado != "EN_EJECUCION":
             raise RunError("STATE_CONFLICT", "La corrida ya ha finalizado.")
@@ -192,9 +192,12 @@ class SqlRunRepository:
         row.fecha_fin = execution.fecha_fin = now
         execution.estado, execution.completo = "COMPLETADA", result.complete
         snapshot = execution.patron_resultado
-        policy = ResidualPolicy(version=ResidualPolicyVersion.CORRECTED,
-                                minimum_width_mm=Decimal(snapshot["residual_minimum_width_mm"]),
-                                minimum_height_mm=Decimal(snapshot["residual_minimum_height_mm"]))
+        minimums = (Decimal(snapshot["residual_minimum_width_mm"]), Decimal(snapshot["residual_minimum_height_mm"]))
+        if policy is not None and (policy.minimum_width_mm, policy.minimum_height_mm) != minimums:
+            raise RunError("STATE_CONFLICT", "La política de retazos no corresponde a la entrada aceptada.")
+        # The durable FF worker computes residuals with its own (versioned) policy; record that one.
+        policy = policy or ResidualPolicy(version=ResidualPolicyVersion.CORRECTED,
+                                          minimum_width_mm=minimums[0], minimum_height_mm=minimums[1])
         execution.patron_resultado = {**snapshot, **encode(result), "residual_rectangles": json_value(residuals),
                                       "residual_policy": json_value(policy)}
         row.id_ejecucion_seleccionada = execution.id_ejecucion if result.complete else None

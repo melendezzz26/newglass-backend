@@ -424,8 +424,9 @@ def test_register_order_without_inventory_and_cancel_moves_it_to_end(client, aut
 
 
 def test_same_edge_lengths_preserve_distinct_canonical_polygons_in_order(client, authenticated):
-    square = [[0, 0], [10, 0], [10, 10], [0, 10]]
-    rhombus = [[0, 0], [10, 0], [16, 8], [6, 8]]
+    # Every extent is at least the 10 mm entry minimum.
+    square = [[0, 0], [20, 0], [20, 20], [0, 20]]
+    rhombus = [[0, 0], [20, 0], [32, 16], [12, 16]]
     payload = {"id_cliente": 41, "piezas": [
         {"id_tipo_vidrio": 7, "espesor_mm": 6, "cantidad": 1, "tipo_forma": "POLIGONO_CONVEXO",
          "vertices_mm": vertices} for vertices in (square, rhombus)
@@ -435,7 +436,7 @@ def test_same_edge_lengths_preserve_distinct_canonical_polygons_in_order(client,
     recovered = client.get(f"/api/orders/{created.json()['id_pedido']}", headers=authenticated[1])
     pieces = recovered.json()["piezas"]
     assert [piece["geometria"]["vertices_mm"] for piece in pieces] == [square, rhombus]
-    assert [float(piece["area_mm2"]) for piece in pieces] == [100, 80]
+    assert [float(piece["area_mm2"]) for piece in pieces] == [400, 320]
 
 
 def test_pending_list_supports_conditional_polling_with_etag(client, authenticated):

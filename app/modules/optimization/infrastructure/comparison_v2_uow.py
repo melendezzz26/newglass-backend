@@ -480,7 +480,7 @@ class SqlComparisonV2Repository:
                     or execution.patron_resultado["dispatch_state"] != "RUNNING")):
             raise RunError("STATE_CONFLICT", "Resultado, motor o despacho no corresponde a la ejecución.")
         if payload.result is not None and payload.residual_policy != ResidualPolicy(
-                version=ResidualPolicyVersion.CORRECTED, minimum_width_mm=current.minimum_width_mm,
+                version=ResidualPolicyVersion.MULTI, minimum_width_mm=current.minimum_width_mm,
                 minimum_height_mm=current.minimum_height_mm):
             raise RunError("STATE_CONFLICT", "El resultado no acredita la política de cálculo vigente.")
         previous = next(e for e in current.executions if e.execution_id == execution_id)

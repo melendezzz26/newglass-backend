@@ -3,7 +3,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
 from hashlib import sha256
-from time import perf_counter_ns
+from time import monotonic, perf_counter_ns
 from typing import Literal
 
 from .comparison_catalog import BY_METHOD, validate_methods
@@ -12,7 +12,7 @@ from .errors import ExecutionInterrupted, TimeBudgetExceeded
 from ..domain.beam_search import BeamSearchLimits, BeamSearchOutcome, BeamSearchProgress
 from ..domain.hole_filling import HoleFillingLimits
 from ..domain.metrics import ResidualPolicy, ResidualPolicyVersion, ResidualRectangle, calculate_metrics
-from ..domain.packing import FirstFitEvent
+from ..domain.packing import SOFT_STOP, FirstFitEvent, SoftStop
 from ..domain.problem import MaterialSource, OptimizationProblem, OptimizationResult, decimal_value
 from ..domain.visual_events import VisualEvent
 
@@ -71,6 +71,13 @@ def layout_statistics(result: OptimizationResult) -> dict[str, int]:
     )
 
 
+# Parte del tiempo de cálculo tras la cual un método greedy deja de tomar piezas
+# nuevas. HF recorre el pedido hasta tres veces (prueba, FF de control y repetición),
+# por eso se detiene antes.
+SOFT_STOP_FRACTION = {"HF": 0.3}
+DEFAULT_SOFT_STOP_FRACTION = 0.85
+
+
 class EngineExecutionAdapter:
     """Create a fresh productive engine per invocation, preserving native decisions.
 
@@ -92,7 +99,8 @@ class EngineExecutionAdapter:
     def execute(self, scope: ExecutionScope, problem: OptimizationProblem, *,
                 minimum_width_mm: Decimal, minimum_height_mm: Decimal,
                 checkpoint: Callable[[], None] | None = None,
-                on_observation: Callable[[EngineObservation], None] | None = None) -> AdaptedExecution:
+                on_observation: Callable[[EngineObservation], None] | None = None,
+                time_budget_seconds: float | None = None) -> AdaptedExecution:
         if not isinstance(scope, ExecutionScope) or scope.method != self.method:
             raise ValueError("Adapter and execution scope identify different engines")
         if not isinstance(problem, OptimizationProblem):
@@ -132,11 +140,20 @@ class EngineExecutionAdapter:
                 optimizer = (definition.optimizer_type(self.hole_limits) if self.method == "HF"
                              else definition.optimizer_type())
                 presentation = "FINAL_REPLAY" if self.method == "HF" else "OBSERVED"
-                result = optimizer.optimize(problem,
-                    (lambda fact: observe("milestone", fact, presentation)) if observer is not None else None,
-                    checkpoint=check,
-                    on_visual=(lambda fact: observe("visual", fact, presentation)) if observer is not None else None)
-                reason = None
+                soft_stop = None
+                if time_budget_seconds is not None:
+                    fraction = SOFT_STOP_FRACTION.get(self.method, DEFAULT_SOFT_STOP_FRACTION)
+                    soft_stop = SoftStop(monotonic() + time_budget_seconds * fraction)
+                token = SOFT_STOP.set(soft_stop)
+                try:
+                    result = optimizer.optimize(problem,
+                        (lambda fact: observe("milestone", fact, presentation)) if observer is not None else None,
+                        checkpoint=check,
+                        on_visual=(lambda fact: observe("visual", fact, presentation)) if observer is not None else None)
+                finally:
+                    SOFT_STOP.reset(token)
+                # Partial greedy layouts are kept and shown, never confirmable (incomplete).
+                reason = "TIME_LIMIT" if soft_stop is not None and soft_stop.reached and not result.complete else None
                 statistics = {key: int(value) for key, value in asdict(optimizer.stats).items()} if self.method == "HF" else {}
             if type(result) is not definition.result_type or result.method != self.method or result.problem != problem:
                 raise ValueError("Engine result does not belong to its canonical execution")
@@ -145,7 +162,7 @@ class EngineExecutionAdapter:
                 "COMPLETED" if result.complete else "NO_FIT"), statistics=statistics)
             ExecutionPayloadV2(method=self.method, result=result, diagnostic=diagnostic)
             check()
-            policy = ResidualPolicy(version=ResidualPolicyVersion.CORRECTED,
+            policy = ResidualPolicy(version=ResidualPolicyVersion.MULTI,
                                     minimum_width_mm=minimums[0], minimum_height_mm=minimums[1])
             result, residuals = calculate_metrics(result, *minimums, policy=policy.version)
             check()

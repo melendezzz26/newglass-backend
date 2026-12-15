@@ -1,6 +1,9 @@
 """R4 metrics and conservative residual rectangles; never creates inventory.
 
-One largest free raster rectangle meeting the minimum dimensions per used physical unit.
+Policy v2: one largest free raster rectangle meeting the minimum dimensions per used
+physical unit. Policy v3 (2026-12, current): up to MAX_RESIDUALS_PER_UNIT rectangles per
+unit, each the largest admissible one left after reserving the previous ones plus the
+cutting separation around them, so several usable remnants of one sheet are kept.
 Tie order: area DESC, top row ASC, left column ASC, width DESC, height DESC.
 """
 from dataclasses import dataclass, replace
@@ -17,6 +20,20 @@ from .rotation import RasterCache, raster_number
 class ResidualPolicyVersion(str, Enum):
     LEGACY = "largest-then-filter-v1"
     CORRECTED = "largest-admissible-v2"
+    MULTI = "several-admissible-v3"
+
+
+CURRENT_RESIDUAL_POLICY = ResidualPolicyVersion.MULTI
+MAX_RESIDUALS_PER_UNIT = 3
+
+
+def _reserve(free, row, column, columns, rows, margin):
+    """Mark a residual (plus the cutting separation around it) as not free."""
+    top, bottom = max(0, row - margin), min(len(free), row + rows + margin)
+    left = max(0, column - margin)
+    width = column + columns + margin - left
+    mask = ((1 << width) - 1) << left
+    return tuple(bits & ~mask if top <= index < bottom else bits for index, bits in enumerate(free))
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -151,20 +168,24 @@ def calculate_metrics(result, minimum_width_mm, minimum_height_mm, *, policy=Res
                 raise ValueError("Placement is not aligned to the effective raster grid.")
             layout = layout.place(mask, int(row), int(column))
         free = tuple(usable & ~blocked for usable, blocked in zip(layout.usable, layout.blocked))
-        rectangle = largest_rectangle(free, layout.material.columns,
-                                      min_width_cells=min_width_cells, min_height_cells=min_height_cells)
-        if rectangle is None:
-            continue
-        row, column, columns, rows = rectangle
-        width, height = columns * config.resolution_mm, rows * config.resolution_mm
-        if legacy and (width < minimum_width_mm or height < minimum_height_mm):
-            continue
-        mask = RasterMask(raster_number(config.resolution_mm), columns, ((1 << columns) - 1,) * rows)
-        if not layout.check(mask, row, column).is_valid:
-            raise ValueError("Residual region is not contained in the actual free material.")
-        residuals.append(ResidualRectangle(material_source=stock.source.value, material_id=stock.material_id,
-            stock_unit_index=stock.physical_unit_index, x_mm=column * config.resolution_mm,
-            y_mm=row * config.resolution_mm, width_mm=width, height_mm=height, area_mm2=width * height))
+        wanted = MAX_RESIDUALS_PER_UNIT if policy is ResidualPolicyVersion.MULTI else 1
+        separation = _distance_cells(config.separation_mm, config.resolution_mm)
+        for _ in range(wanted):
+            rectangle = largest_rectangle(free, layout.material.columns,
+                                          min_width_cells=min_width_cells, min_height_cells=min_height_cells)
+            if rectangle is None:
+                break
+            row, column, columns, rows = rectangle
+            width, height = columns * config.resolution_mm, rows * config.resolution_mm
+            if legacy and (width < minimum_width_mm or height < minimum_height_mm):
+                break
+            mask = RasterMask(raster_number(config.resolution_mm), columns, ((1 << columns) - 1,) * rows)
+            if not layout.check(mask, row, column).is_valid:
+                raise ValueError("Residual region is not contained in the actual free material.")
+            residuals.append(ResidualRectangle(material_source=stock.source.value, material_id=stock.material_id,
+                stock_unit_index=stock.physical_unit_index, x_mm=column * config.resolution_mm,
+                y_mm=row * config.resolution_mm, width_mm=width, height_mm=height, area_mm2=width * height))
+            free = _reserve(free, row, column, columns, rows, separation)
     material = sum((s.area_mm2 for s in result.materials_used), Decimal(0))
     pieces = sum((p.piece.area_mm2 for p in result.placements), Decimal(0))
     recovered = sum((r.area_mm2 for r in residuals), Decimal(0))

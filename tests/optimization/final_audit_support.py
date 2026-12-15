@@ -15,6 +15,7 @@ from pathlib import Path
 from app.modules.optimization.domain import packing
 from app.modules.optimization.domain.placement_scores import contact_cells
 from app.modules.optimization.domain.problem import MaterialSource
+from app.modules.optimization.domain.metrics import MAX_RESIDUALS_PER_UNIT
 from app.modules.optimization.domain.rotation import RasterCache
 from app.modules.optimization.domain.run_geometry import prepare_run_geometry
 from app.modules.optimization.infrastructure.comparison_snapshot import canonical_json
@@ -97,7 +98,7 @@ def largest_rectangle_oracle(rows, columns):
     return None if best is None else best[1]
 
 
-def verify_geometry_and_metrics(result, residuals, minimums):
+def verify_geometry_and_metrics(result, residuals, minimums, max_residuals=MAX_RESIDUALS_PER_UNIT):
     cfg, cache = result.problem.config, RasterCache()
     assert all(nominal_area(u.geometry) == u.area_mm2 for u in result.problem.units)
     assert all(nominal_area(s.geometry) == s.area_mm2 for s in result.materials_used)
@@ -142,12 +143,21 @@ def verify_geometry_and_metrics(result, residuals, minimums):
                     for dx in range(-separation, separation + 1):
                         blocked[row + offset + dy] |= (translated << dx if dx >= 0 else translated >> -dx) & full
             masks.append(dict(piece=placement.piece.identity, stock=source.identity, mask=mask_record(mask)))
-        rectangle = largest_rectangle_oracle([u & ~b for u, b in zip(usable, blocked)], material.columns)
-        if rectangle:
+        free = [u & ~b for u, b in zip(usable, blocked)]
+        for _ in range(max_residuals):
+            rectangle = largest_rectangle_oracle(free, material.columns)
+            if not rectangle:
+                break
             row, column, width, height = rectangle
-            if width * cfg.resolution_mm >= minimums[0] and height * cfg.resolution_mm >= minimums[1]:
-                expected_residuals.append((source.identity, column * cfg.resolution_mm, row * cfg.resolution_mm,
-                    width * cfg.resolution_mm, height * cfg.resolution_mm))
+            if width * cfg.resolution_mm < minimums[0] or height * cfg.resolution_mm < minimums[1]:
+                break
+            expected_residuals.append((source.identity, column * cfg.resolution_mm, row * cfg.resolution_mm,
+                width * cfg.resolution_mm, height * cfg.resolution_mm))
+            # Policy v3: the next remnant leaves the cutting separation around this one.
+            left = max(0, column - separation)
+            reserved = ((1 << (column + width + separation - left)) - 1) << left
+            free = [bits & ~reserved if row - separation <= index < row + height + separation else bits
+                    for index, bits in enumerate(free)]
     observed = [((MaterialSource(r.material_source), r.material_id, r.stock_unit_index), r.x_mm, r.y_mm, r.width_mm, r.height_mm) for r in residuals]
     assert observed == expected_residuals
     material_area = sum((s.area_mm2 for s in result.materials_used), D(0))

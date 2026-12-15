@@ -2,7 +2,7 @@ import math
 from typing import List
 from decimal import Decimal, ROUND_HALF_UP
 
-from .limits import MAX_PIECE_EXTENT_MM
+from .limits import MAX_PIECE_EXTENT_MM, MIN_PIECE_EXTENT_MM
 
 
 def finite_number(value):
@@ -25,6 +25,73 @@ def within_extent(*extents):
     if any(extent > MAX_PIECE_EXTENT_MM for extent in extents):
         raise ValueError(f"Cada medida de la pieza debe ser como máximo {MAX_PIECE_EXTENT_MM} mm "
                          "(ancho, alto o diámetro).")
+
+
+def validate_minimum_extent(geometria):
+    """Solo al registrar pedidos (formulario o archivo): una pieza menor no se puede cortar."""
+    kind = geometria.get("type")
+    if kind == "CIRCUNFERENCIA":
+        extents = [2 * float(geometria["radius_mm"])]
+    else:
+        points = _outline(geometria) or []
+        extents = [max(x for x, _ in points) - min(x for x, _ in points),
+                   max(y for _, y in points) - min(y for _, y in points)] if points else []
+    if any(extent < MIN_PIECE_EXTENT_MM for extent in extents):
+        raise ValueError(f"Cada medida de la pieza debe ser como mínimo {MIN_PIECE_EXTENT_MM} mm "
+                         "(ancho, alto o diámetro).")
+
+
+def _outline(geometria):
+    kind = geometria.get("type")
+    if kind == "RECTANGULO":
+        w, h = float(geometria["width_mm"]), float(geometria["height_mm"])
+        return [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]
+    if kind == "POLIGONO_CONVEXO":
+        return [(float(x), float(y)) for x, y in geometria["vertices_mm"]]
+    return None
+
+
+def fits_in_sheet(geometria, width_mm, height_mm, *, step_deg=1):
+    """¿Cabe la pieza en una plancha de ``width_mm`` × ``height_mm`` girándola?
+
+    Se prueba cada ``step_deg`` grados el rectángulo envolvente de la pieza girada.
+    Es una comprobación rápida al registrar: el optimizador sigue haciendo la exacta.
+    """
+    width_mm, height_mm = float(width_mm), float(height_mm)
+    tolerance = 1e-6
+    if geometria.get("type") == "CIRCUNFERENCIA":
+        diameter = 2 * float(geometria["radius_mm"])
+        return diameter <= min(width_mm, height_mm) + tolerance
+    points = _outline(geometria)
+    if not points:
+        return True
+    for step in range(0, 180, step_deg):
+        angle = math.radians(step)
+        cos, sin = math.cos(angle), math.sin(angle)
+        xs = [x * cos - y * sin for x, y in points]
+        ys = [x * sin + y * cos for x, y in points]
+        if max(xs) - min(xs) <= width_mm + tolerance and max(ys) - min(ys) <= height_mm + tolerance:
+            return True
+    return False
+
+
+def describe_piece(geometria):
+    kind = geometria.get("type")
+    if kind == "RECTANGULO":
+        return f"rectángulo {_mm(geometria['width_mm'])} × {_mm(geometria['height_mm'])} mm"
+    if kind == "CIRCUNFERENCIA":
+        return f"círculo de radio {_mm(geometria['radius_mm'])} mm"
+    points = _outline(geometria) or []
+    if not points:
+        return "polígono"
+    width = max(x for x, _ in points) - min(x for x, _ in points)
+    height = max(y for _, y in points) - min(y for _, y in points)
+    return f"polígono de {_mm(width)} × {_mm(height)} mm"
+
+
+def _mm(value):
+    value = float(value)
+    return str(int(value)) if value.is_integer() else f"{value:.2f}".rstrip("0").rstrip(".")
 
 
 class GeometryValidator:

@@ -5,7 +5,7 @@ from sqlalchemy import select, null, func, delete, update, case
 import os
 from datetime import datetime, timedelta, timezone, date
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-from app.models import Pedido, Pieza, TipoVidrio, TipoVidrioEspesor, Cliente
+from app.models import Pedido, Pieza, Plancha, Retazo, TipoVidrio, TipoVidrioEspesor, Cliente
 from ..application.ports import OrderMutationResult, OrderRepositoryPort
 
 def _business_timezone():
@@ -33,6 +33,25 @@ class SQLAlchemyOrderRepository(OrderRepositoryPort):
         )
         result = self.session.execute(stmt).scalars().first()
         return result is not None
+
+    def material_name(self, id_tipo_vidrio: int) -> str | None:
+        return self.session.execute(
+            select(TipoVidrio.nombre).where(TipoVidrio.id_tipo_vidrio == id_tipo_vidrio)).scalar_one_or_none()
+
+    def sheet_sizes(self, id_tipo_vidrio: int, espesor_mm: Decimal) -> list[tuple[Decimal, Decimal]]:
+        sheets = self.session.execute(select(Plancha.ancho_mm, Plancha.alto_mm).where(
+            Plancha.id_tipo_vidrio == id_tipo_vidrio, Plancha.espesor_mm == espesor_mm).distinct()).all()
+        remnants = self.session.execute(select(Retazo.geometria).where(
+            Retazo.id_tipo_vidrio == id_tipo_vidrio, Retazo.espesor_mm == espesor_mm,
+            Retazo.estado.is_(True))).scalars().all()
+        sizes = [(Decimal(w), Decimal(h)) for w, h in sheets]
+        for geometry in remnants:
+            if isinstance(geometry, dict) and geometry.get("type") == "RECTANGULO":
+                try:
+                    sizes.append((Decimal(str(geometry["width_mm"])), Decimal(str(geometry["height_mm"]))))
+                except (KeyError, ArithmeticError, ValueError):
+                    continue
+        return sizes
 
     def create_order(self, id_usuario: int, piezas: List[Dict[str, Any]], *, id_cliente: int) -> int:
         try:
