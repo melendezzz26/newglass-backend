@@ -1,0 +1,59 @@
+"""Consulta de DNI (RENIEC) y RUC (SUNAT) a través de Decolecta.
+
+RENIEC y SUNAT no publican una API abierta: se usa un proveedor con token
+(``DECOLECTA_TOKEN``). Sin token la consulta queda deshabilitada y el registro
+manual sigue funcionando igual.
+"""
+import os
+
+import httpx
+
+from app.modules.clients.domain.errors import DocumentLookupError, DocumentNotFoundError
+
+BASE_URL = "https://api.decolecta.com/v1"
+TIMEOUT_SECONDS = 6.0
+
+
+class DecolectaDocumentLookup:
+    def __init__(self, token: str, client: httpx.Client | None = None):
+        self._token = token
+        self._client = client
+
+    @classmethod
+    def from_environment(cls):
+        token = os.getenv("DECOLECTA_TOKEN", "").strip()
+        return cls(token) if token else None
+
+    def find(self, document_type: str, number: str) -> dict:
+        path = "/reniec/dni" if document_type == "DNI" else "/sunat/ruc"
+        client = self._client or httpx.Client(timeout=TIMEOUT_SECONDS)
+        try:
+            response = client.get(BASE_URL + path, params={"numero": number},
+                                  headers={"Authorization": f"Bearer {self._token}", "Accept": "application/json"})
+        except httpx.HTTPError as error:
+            raise DocumentLookupError() from error
+        finally:
+            if self._client is None:
+                client.close()
+        if response.status_code in (400, 404, 422):
+            raise DocumentNotFoundError()
+        if response.status_code != 200:
+            raise DocumentLookupError()
+        try:
+            data = response.json()
+        except ValueError as error:
+            raise DocumentLookupError() from error
+        if not isinstance(data, dict):
+            raise DocumentLookupError()
+        if document_type == "DNI":
+            parts = [data.get("first_name"), data.get("first_last_name"), data.get("second_last_name")]
+            name = " ".join(str(part).strip() for part in parts if part and str(part).strip()) or str(data.get("full_name") or "").strip()
+            if not name:
+                raise DocumentNotFoundError()
+            return {"nombre_razon_social": name[:150], "estado": None, "condicion": None}
+        name = str(data.get("razon_social") or "").strip()
+        if not name:
+            raise DocumentNotFoundError()
+        return {"nombre_razon_social": name[:150],
+                "estado": str(data["estado"])[:40] if data.get("estado") else None,
+                "condicion": str(data["condicion"])[:40] if data.get("condicion") else None}

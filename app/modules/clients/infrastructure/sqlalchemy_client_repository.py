@@ -45,6 +45,23 @@ class SqlAlchemyClientRepository:
             self._session.rollback()
             raise
 
+    def update(self, client_id: int, **changes) -> Client | None:
+        columns = {"name": "nombre_razon_social", "phone": "telefono"}
+        try:
+            row = self._session.get(Cliente, client_id, with_for_update=True)
+            if row is None:
+                self._session.rollback()
+                return None
+            for key, value in changes.items():
+                setattr(row, columns[key], value)
+            self._session.flush()
+            result = self._to_client(row)
+            self._session.commit()
+            return result
+        except Exception:
+            self._session.rollback()
+            raise
+
     def list_clients(self, *, document: str | None = None, query: str | None = None) -> list[Client]:
         statement = select(Cliente).order_by(Cliente.id_cliente)
         if document is not None:

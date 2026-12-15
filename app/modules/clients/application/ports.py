@@ -26,6 +26,10 @@ class ClientRepository(Protocol):
         """Puede lanzar DuplicateClientDocumentError por la pareja documental."""
         ...
 
+    def update(self, client_id: int, **changes) -> Client | None:
+        """Cambia solo ``name`` y/o ``phone``; ``None`` si el cliente no existe."""
+        ...
+
     def list_clients(self, *, document: str | None, query: str | None) -> list[Client]:
         """Documento exacto; nombre parcial literal sin distinguir mayúsculas."""
         ...

@@ -16,3 +16,23 @@ def required_text(value: str, field: str) -> str:
 
 def optional_text(value: str | None, field: str) -> str | None:
     return None if value is None else normalize_text(value, field) or None
+
+
+RUC_PREFIXES = ("10", "15", "16", "17", "20")
+_RUC_WEIGHTS = (5, 4, 3, 2, 7, 6, 5, 4, 3, 2)
+
+
+def is_valid_ruc(number: str) -> bool:
+    """RUC de SUNAT: 11 dígitos, prefijo de contribuyente válido y dígito verificador (módulo 11)."""
+    if len(number) != 11 or not number.isdigit() or number[:2] not in RUC_PREFIXES:
+        return False
+    remainder = 11 - sum(int(digit) * weight for digit, weight in zip(number, _RUC_WEIGHTS)) % 11
+    return {10: 0, 11: 1}.get(remainder, remainder) == int(number[10])
+
+
+def validate_phone(phone: str | None) -> None:
+    """Celular peruano: 9 dígitos que empiezan con 9."""
+    if phone and (len(phone) != 9 or not phone.isdigit()):
+        raise InvalidClientDataError("El teléfono/celular debe contener exactamente 9 dígitos.")
+    if phone and not phone.startswith("9"):
+        raise InvalidClientDataError("El celular debe empezar con 9.")

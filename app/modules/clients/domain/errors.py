@@ -7,3 +7,19 @@ class InvalidClientDataError(ValueError):
 
 class DuplicateClientDocumentError(Exception):
     pass
+
+
+class ClientNotFoundError(Exception):
+    pass
+
+
+class DocumentLookupNotConfiguredError(Exception):
+    pass
+
+
+class DocumentNotFoundError(Exception):
+    pass
+
+
+class DocumentLookupError(Exception):
+    pass
