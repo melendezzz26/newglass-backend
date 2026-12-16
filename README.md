@@ -188,16 +188,25 @@ ya existe un Administrador activo. Requiere que los roles estén cargados
 
 ## Pruebas
 
-Con el entorno activado y desde la raíz del repositorio:
+Las pruebas están organizadas por tipo (unitarias, caja negra, integración, caja blanca, seguridad,
+smoke, carga y estrés). Cada tipo se ejecuta con un comando que deja su reporte en Markdown, JSON y
+PDF en `tests/reportes/<tipo>/`; el detalle está en [`tests/README.md`](tests/README.md).
 
 ```bash
-python -m pytest tests --ignore=tests/unit/optimization/test_comparison_runner.py -q -ra
-python -m pytest tests/unit/optimization/test_comparison_runner.py -q -ra
+python scripts/run_reported_tests.py unitarias
+python scripts/run_reported_tests.py caja-negra
+python scripts/run_reported_tests.py integracion
+python scripts/run_reported_tests.py caja-blanca
+python scripts/run_reported_tests.py seguridad
+python scripts/run_reported_tests.py smoke                 # API publicada encendida
+python scripts/run_reported_tests.py carga [--modo estres] # API publicada encendida
 ```
 
-La suite usa una base SQLite en memoria fijada en `tests/conftest.py` y una
-prueba de estructura de database aislada que bloquea conexiones. No necesita
-PostgreSQL ni Supabase en ejecución, ni un `.env` real para esas pruebas.
+GitHub Actions ejecuta en cada cambio toda la suite con PostgreSQL real. Las pruebas unitarias usan
+una base SQLite en memoria fijada en `tests/conftest.py` y no necesitan un `.env` real. Los atributos
+de calidad ISO/IEC 25010 y 25023 (desempeño, usabilidad, seguridad, fiabilidad y mantenibilidad)
+están documentados en el
+[README del frontend](https://github.com/melendezzz26/newglass-frontend#atributos-de-calidad-isoiec-25010-y-25023).
 
 ## Organización
 
