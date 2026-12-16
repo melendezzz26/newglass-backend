@@ -117,6 +117,7 @@ def test_extended_time_is_explicit_and_only_applies_to_large_comparisons():
             resource_runtime.configured_policy({'NEWGLASS_COMPARISON_LARGE_SECONDS':invalid})
 
 
+@pytest.mark.solo_linux
 def test_sequential_preflight_does_not_reserve_the_live_supervisor_twice(monkeypatch):
     budget=replace(ComparisonBudget(),aggregate_rss_bytes=448*MIB,supervisor_rss_bytes=280*MIB)
     monkeypatch.setattr(comparison_runner,'resident_bytes',lambda pid:100*MIB)

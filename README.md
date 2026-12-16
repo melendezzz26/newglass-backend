@@ -202,8 +202,12 @@ python scripts/run_reported_tests.py smoke                 # API publicada encen
 python scripts/run_reported_tests.py carga [--modo estres] # API publicada encendida
 ```
 
-GitHub Actions ejecuta en cada cambio toda la suite con PostgreSQL real. Las pruebas unitarias usan
-una base SQLite en memoria fijada en `tests/conftest.py` y no necesitan un `.env` real. Los atributos
+GitHub Actions ejecuta en cada cambio toda la suite con PostgreSQL real. El
+[log del último CI exitoso](tests/reportes/ci/README.md) deja constancia de las pruebas de
+integración y API con PostgreSQL 17: 4249 aprobadas y 0 fallidas. Las pruebas unitarias usan una
+base SQLite en memoria fijada en `tests/conftest.py` y no necesitan un `.env` real. En Windows, 30
+pruebas que dependen de `/proc` y `SIGKILL` salen omitidas con la marca `solo_linux` y en el CI se
+ejecutan siempre ([detalle](tests/README.md#windows-y-pruebas-solo-linux)). Los atributos
 de calidad ISO/IEC 25010 y 25023 (desempeño, usabilidad, seguridad, fiabilidad y mantenibilidad)
 están documentados en el
 [README del frontend](https://github.com/melendezzz26/newglass-frontend#atributos-de-calidad-isoiec-25010-y-25023).
@@ -219,3 +223,15 @@ están documentados en el
 
 Consultar [CONTRIBUTING.md](../CONTRIBUTING.md) y las
 [convenciones de pruebas](https://github.com/melendezzz26/optimizador-vidrio/blob/137f2ccd7a542c73e99fd40a792287595cdcd9c8/docs/testing/README.md).
+
+## Versión evaluada y licencia
+
+La versión entregada para evaluación queda fijada con la release etiquetada
+[`v1.0.0`](https://github.com/melendezzz26/newglass-backend/releases/tag/v1.0.0), que apunta a un
+commit concreto de `main`.
+
+- **Código:** licencia [MIT](LICENSE).
+- **Datos y evidencia** (`experiments/**/cases/`, `docs/evidence/`, `tests/reportes/`):
+  [CC BY 4.0](LICENSE-DATA.md).
+
+Autores: Fabricio Meléndez, Andro Quispe Cecías, Luis Ibáñez y Fabricio Aguilar.

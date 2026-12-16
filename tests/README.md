@@ -46,6 +46,17 @@ $env:NEWGLASS_USUARIO="<usuario de prueba>"
 $env:NEWGLASS_CLAVE="<su contraseña>"
 ```
 
+## Windows y pruebas solo Linux
+
+30 pruebas de `unit/optimization/` (`test_sequential_runner.py`, `test_comparison_runner.py` y una de
+`test_resource_profile.py`) lanzan procesos reales y los vigilan con `/proc` (procfs), límites de
+`resource` y `SIGKILL`. Windows no tiene esas funciones, así que llevan la marca `solo_linux` y en
+Windows salen como **omitidas** con ese motivo, no como fallidas. En el CI (Ubuntu) se ejecutan
+siempre. Para correrlas en Windows, usar WSL.
+
+El log del último CI exitoso, con las pruebas de integración y API sobre PostgreSQL, está en
+[`reportes/ci/`](reportes/ci/README.md).
+
 ## Criterios
 
 - Un reporte de pytest es **APROBADO** si no hay pruebas fallidas ni con error.

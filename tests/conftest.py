@@ -124,3 +124,24 @@ def client(session_factory):
             yield test_client
     finally:
         app.dependency_overrides.pop(get_database_session, None)
+
+
+SOLO_LINUX = (
+    "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y "
+    "SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+)
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", f"solo_linux: {SOLO_LINUX}")
+
+
+def pytest_collection_modifyitems(config, items):
+    import sys
+
+    if sys.platform.startswith("linux"):
+        return
+    omitir = pytest.mark.skip(reason=SOLO_LINUX)
+    for item in items:
+        if "solo_linux" in item.keywords:
+            item.add_marker(omitir)
