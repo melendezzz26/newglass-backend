@@ -84,16 +84,30 @@ def test_area_pruning_precedes_geometric_checks_on_discriminant():
     assert trace.combinations_size_2 > 0
 
 
-def test_djd_and_baselines_complete_discriminant_but_trace_group_decision_differs():
+def test_djd_ff_bf_complete_discriminant_and_wf_partial_is_documented():
+    """Línea base del caso discriminante (plancha 10x10; piezas 10x4, 5x6 y 5x5).
+
+    DJD, FF y BF colocan las tres piezas. WF no completa el caso, y es su comportamiento
+    esperado desde la diferenciación de motores (docs/optimization/diferenciacion-motores.md):
+    dentro de la plancha en uso elige la colocación más holgada, gira la pieza 5x6 a 90°
+    (queda 6x5) y el hueco restante de 4x6 ya no admite la pieza 5x5. Sin retroceso, la
+    pieza queda pendiente. La prueba fija ese resultado en lugar de exigir que WF complete.
+    """
     _, problem = _discriminant_problem()
     djd_result, trace = DJDExperimental().optimize(problem)
     assert djd_result.complete
     assert any(size == 2 for size in trace.selected_combination_sizes)
-    for optimizer in (FirstFitOptimizer, BestFitOptimizer, WorstFitOptimizer):
-        baseline = optimizer().optimize(problem)
-        measured, _ = calculate_metrics(baseline, D(1), D(1))
+    for optimizer in (FirstFitOptimizer, BestFitOptimizer):
+        measured, _ = calculate_metrics(optimizer().optimize(problem), D(1), D(1))
         assert measured.complete
-        assert [(p.piece.identity, p.stock.identity) for p in measured.placements] != []
+        assert measured.placed_units == measured.total_units == 3
+
+    worst, _ = calculate_metrics(WorstFitOptimizer().optimize(problem), D(1), D(1))
+    assert not worst.complete
+    assert (worst.placed_units, worst.total_units) == (2, 3)
+    placed = {p.piece.identity: p for p in worst.placements}
+    assert set(placed) == {(1, 1), (2, 1)}
+    assert placed[(2, 1)].rotation_deg == 90
 
 
 def test_remnant_priority_material_and_thickness_compatibility():

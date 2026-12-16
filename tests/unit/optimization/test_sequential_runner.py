@@ -107,6 +107,7 @@ def with_descendant(*args):
         child.join(2)
 
 
+@pytest.mark.solo_linux
 def test_checkpoint_cancel_runs_without_observation_and_exits_cleanly():
     service=runner.SequentialProcessRunner(worker_target=cooperative_cancel)
     values=service.calculate(*inputs(),observed=False)
@@ -115,6 +116,7 @@ def test_checkpoint_cancel_runs_without_observation_and_exits_cleanly():
                for s in service.last_report['executions'].values())
 
 
+@pytest.mark.solo_linux
 def test_owned_descendant_is_accounted_and_stopped_on_close():
     service=runner.SequentialProcessRunner(worker_target=with_descendant)
     stream=service.events(*inputs())
@@ -126,6 +128,7 @@ def test_owned_descendant_is_accounted_and_stopped_on_close():
     assert not service.last_report['executions']['FF']['descendants_after']
 
 
+@pytest.mark.solo_linux
 def test_productive_six_are_sequential_isolated_and_stopped():
     service=runner.SequentialProcessRunner()
     values=service.calculate(*inputs())
@@ -162,6 +165,7 @@ def test_first_effective_deadline_and_queue_not_in_calculation_clock():
     assert policy.expired(35,0,1,0)=='PROCESS_START_FAILED'
 
 
+@pytest.mark.solo_linux
 def test_individual_startup_is_bounded_without_dispatching_simultaneously():
     policy=SequentialPolicy(budget=replace(ComparisonBudget(),startup_seconds=.1,global_seconds=15))
     service=runner.SequentialProcessRunner(policy,worker_target=never_ready)
@@ -171,6 +175,7 @@ def test_individual_startup_is_bounded_without_dispatching_simultaneously():
     assert service.last_report['all_workers_stopped']
 
 
+@pytest.mark.solo_linux
 def test_individual_calculation_includes_blocked_observer_wall_time():
     policy=SequentialPolicy(budget=replace(ComparisonBudget(),calculation_seconds=.1,global_seconds=30))
     service=runner.SequentialProcessRunner(policy,worker_target=blocked_observer_worker)
@@ -179,6 +184,7 @@ def test_individual_calculation_includes_blocked_observer_wall_time():
     assert all(v.payload.diagnostic.termination_reason=='TIME_BUDGET_EXCEEDED' for v in values)
 
 
+@pytest.mark.solo_linux
 def test_global_deadline_marks_queued_never_dispatched_and_stops_while_consumer_is_paused():
     policy=SequentialPolicy(budget=replace(ComparisonBudget(),global_seconds=5))
     service=runner.SequentialProcessRunner(policy,worker_target=started_then_blocked)
@@ -197,6 +203,7 @@ def test_global_deadline_marks_queued_never_dispatched_and_stops_while_consumer_
 
 @pytest.mark.parametrize("target,reason", [(crash_hf,'EXECUTION_FAILED'),(oversize_hf,'EXECUTION_FAILED'),
                                         (excessive_memory_hf,'MEMORY_BUDGET_EXCEEDED')])
+@pytest.mark.solo_linux
 def test_fault_isolation_and_real_address_space_limit(target,reason):
     service=runner.SequentialProcessRunner(worker_target=target)
     values=service.calculate(*inputs(),observed=False)
@@ -206,6 +213,7 @@ def test_fault_isolation_and_real_address_space_limit(target,reason):
     assert service.last_report['all_workers_stopped']
 
 
+@pytest.mark.solo_linux
 def test_aggregate_rss_aborts_global_queue_with_real_processes(monkeypatch):
     policy=SequentialPolicy(budget=replace(ComparisonBudget(),aggregate_rss_bytes=
         runner.resident_bytes(os.getpid())+ComparisonBudget().helper_reserve_bytes+MIB))
@@ -218,6 +226,7 @@ def test_aggregate_rss_aborts_global_queue_with_real_processes(monkeypatch):
     assert service.last_report['all_workers_stopped']
 
 
+@pytest.mark.solo_linux
 def test_cancel_and_explicit_close_stop_owned_processes():
     cancel=mp.get_context('spawn').Event()
     service=runner.SequentialProcessRunner(worker_target=started_then_blocked)
@@ -232,6 +241,7 @@ def test_cancel_and_explicit_close_stop_owned_processes():
     assert all(s.get('identity_after') is None for s in service.last_report['executions'].values())
 
 
+@pytest.mark.solo_linux
 def test_same_instance_rejects_overlap_and_can_reuse_after_verified_close():
     service=runner.SequentialProcessRunner(worker_target=started_then_blocked)
     stream=service.events(*inputs())
@@ -257,6 +267,7 @@ def test_retention_is_shared_byte_bounded_with_scoped_eviction():
     assert retain.bytes['visual']==0
 
 
+@pytest.mark.solo_linux
 def test_retention_handoff_does_not_allocate_a_second_window():
     service=runner.SequentialProcessRunner()
     values=service.calculate(*inputs(),retain_observations=False)
@@ -264,6 +275,7 @@ def test_retention_handoff_does_not_allocate_a_second_window():
     assert service.last_report['retained_bytes']==dict(visual=0,event=0)
 
 
+@pytest.mark.solo_linux
 def test_observer_transport_failure_is_explicit_and_does_not_change_solution():
     policy=SequentialPolicy(budget=replace(ComparisonBudget(),visual_packet_bytes=1))
     service=runner.SequentialProcessRunner(policy)
@@ -272,6 +284,7 @@ def test_observer_transport_failure_is_explicit_and_does_not_change_solution():
     assert all(s['worker_report']['observer_error_type']=='ComparisonSnapshotError' for s in service.last_report['executions'].values())
 
 
+@pytest.mark.solo_linux
 def test_terminating_owned_worker_does_not_erase_other_five():
     service=runner.SequentialProcessRunner()
     stream=service.events(*inputs())
@@ -288,6 +301,7 @@ def test_terminating_owned_worker_does_not_erase_other_five():
     (dict(max_geometry_probes=1),'GEOMETRY_PROBE_LIMIT'),
     (dict(max_state_bytes=1),'STATE_MEMORY_LIMIT'),
     (dict(seconds=.000000001),'TIME_LIMIT')])
+@pytest.mark.solo_linux
 def test_m6_native_resource_reason_survives_process_transport(options,reason):
     from app.modules.optimization.domain.beam_search import BeamSearchLimits
     values=runner.SequentialProcessRunner(worker_target=partial(limited_beam,limits=BeamSearchLimits(**options))).calculate(*inputs(),observed=False)

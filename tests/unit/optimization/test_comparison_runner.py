@@ -69,6 +69,7 @@ def no_leaked_children():
     assert {p.pid for p in mp.active_children()} == before
 
 
+@pytest.mark.solo_linux
 @pytest.mark.parametrize("case_id", CASES)
 def test_three_real_engines_enter_together_and_match_direct_results(case_id):
     problem, minimums = input_for(case_id)
@@ -105,6 +106,7 @@ def test_three_real_engines_enter_together_and_match_direct_results(case_id):
     assert service.last_report["maximum_packet_bytes"] <= service.budget.packet_bytes
 
 
+@pytest.mark.solo_linux
 def test_crashed_worker_does_not_erase_the_other_two():
     packets = list(runner.ComparisonProcessRunner(worker_target=crash_best_fit).events(*input_for(CASES[0])))
     assert {p["method"] for p in packets if p["kind"] == "result"} == {"FF", "WF"}
@@ -112,6 +114,7 @@ def test_crashed_worker_does_not_erase_the_other_two():
     assert failed["method"] == "BF" and failed["payload"]["code"] == "WORKER_STOPPED"
 
 
+@pytest.mark.solo_linux
 def test_address_space_limit_rejects_worker_allocation_and_preserves_others():
     packets = list(runner.ComparisonProcessRunner(worker_target=excessive_memory).events(*input_for(CASES[0])))
     assert {p["method"] for p in packets if p["kind"] == "result"} == {"FF", "WF"}
@@ -119,6 +122,7 @@ def test_address_space_limit_rejects_worker_allocation_and_preserves_others():
     assert failed["method"] == "BF" and failed["payload"]["code"] == "MEMORY_BUDGET_EXCEEDED"
 
 
+@pytest.mark.solo_linux
 def test_unresponsive_startup_is_terminated_and_joined():
     budget = replace(ComparisonBudget(), startup_seconds=.15, global_seconds=3)
     began = time.monotonic()
@@ -127,6 +131,7 @@ def test_unresponsive_startup_is_terminated_and_joined():
     assert len(packets) == 3 and all(p["kind"] == "failed" and p["payload"]["code"] == "PROCESS_START_FAILED" for p in packets)
 
 
+@pytest.mark.solo_linux
 def test_calculation_timeout_is_not_reported_as_no_fit():
     budget = replace(ComparisonBudget(), calculation_seconds=1e-9)
     packets = list(runner.ComparisonProcessRunner(budget).events(*input_for(CASES[0])))
@@ -134,6 +139,7 @@ def test_calculation_timeout_is_not_reported_as_no_fit():
     assert len([p for p in packets if p["kind"] == "failed" and p["payload"]["code"] == "TIME_BUDGET_EXCEEDED"]) == 3
 
 
+@pytest.mark.solo_linux
 def test_closing_consumer_terminates_owned_workers():
     stream = runner.ComparisonProcessRunner().events(*input_for(CASES[0]))
     assert next(stream)["kind"] == "ready"
@@ -161,6 +167,7 @@ def test_unsupported_platform_explains_safe_environment_before_resource_access(m
     assert str(error.value.__cause__) == "Linux procfs required"
 
 
+@pytest.mark.solo_linux
 def test_global_deadline_terminates_workers_even_before_startup_deadline():
     budget = replace(ComparisonBudget(), startup_seconds=10, global_seconds=.15)
     service = runner.ComparisonProcessRunner(budget, worker_target=never_ready)
@@ -170,6 +177,7 @@ def test_global_deadline_terminates_workers_even_before_startup_deadline():
     assert service.last_report["all_workers_stopped"]
 
 
+@pytest.mark.solo_linux
 def test_aggregate_memory_budget_stops_all_workers_and_joins_them():
     budget = replace(ComparisonBudget(), aggregate_rss_bytes=(
         runner.resident_bytes(os.getpid()) + ComparisonBudget().helper_reserve_bytes + MIB))
