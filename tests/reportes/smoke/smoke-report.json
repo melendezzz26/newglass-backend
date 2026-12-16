@@ -1,0 +1,39 @@
+{
+  "tipo": "smoke",
+  "titulo": "Smoke de la API publicada",
+  "descripcion": "Revisión rápida contra la API encendida: salud, inicio de sesión y lecturas principales. Necesita NEWGLASS_URL, NEWGLASS_USUARIO y NEWGLASS_CLAVE.",
+  "estado": "APROBADO",
+  "comandos": [
+    "python -m pytest tests/smoke"
+  ],
+  "codigos_salida": [
+    0
+  ],
+  "resumen": {
+    "total": 11,
+    "aprobadas": 11,
+    "fallidas": 0,
+    "errores": 0,
+    "omitidas": 0,
+    "duracion_s": 18.4
+  },
+  "archivos": [
+    {
+      "archivo": "tests/smoke/test_smoke_api.py",
+      "total": 11,
+      "aprobadas": 11,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 13.81
+    }
+  ],
+  "fallos": [],
+  "omitidas": [],
+  "fecha": "2026-12-16 00:19:17 (hora de Lima)",
+  "entorno": {
+    "sistema": "Windows 10",
+    "python": "3.11.9",
+    "cpus": 6
+  }
+}

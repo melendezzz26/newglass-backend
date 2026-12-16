@@ -1,0 +1,7 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,Tipos de vidrio,CatchResponseError('HTTP 503'),53,2026-12-16T05:32:18Z,2026-12-16T05:34:30Z
+GET,Listar pedidos,CatchResponseError('HTTP 503'),237,2026-12-16T05:32:17Z,2026-12-16T05:34:32Z
+GET,Mi sesión y permisos,CatchResponseError('HTTP 503'),56,2026-12-16T05:32:18Z,2026-12-16T05:34:31Z
+GET,Inventario: retazos,CatchResponseError('HTTP 503'),107,2026-12-16T05:32:17Z,2026-12-16T05:34:32Z
+GET,Listar clientes,CatchResponseError('HTTP 503'),107,2026-12-16T05:32:18Z,2026-12-16T05:34:30Z
+GET,Inventario: planchas,CatchResponseError('HTTP 503'),140,2026-12-16T05:32:17Z,2026-12-16T05:34:32Z

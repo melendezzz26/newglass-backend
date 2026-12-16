@@ -1,0 +1,171 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 8642 >>
+stream
+BT 0.09 0.11 0.16 rg /F2 18 Tf 48.0 744.0 Td (Prueba de estrés de la API \(Locust\)) Tj ET
+BT 0.40 0.43 0.50 rg /F1 10 Tf 48.0 718.0 Td (Usuarios simultáneos con sesión iniciada que consultan pedidos, inventario, clientes y su sesión.) Tj ET
+BT 0.40 0.43 0.50 rg /F1 10 Tf 48.0 704.0 Td (Escalones de 60 s: 10, 25, 50, 100, 150, 200 usuarios. Un escalón es saludable si p95 <= 3000 ms y) Tj ET
+BT 0.40 0.43 0.50 rg /F1 10 Tf 48.0 690.0 Td (error < 5 %.) Tj ET
+BT 0.10 0.32 0.65 rg /F2 13 Tf 48.0 670.0 Td (Ejecución) Tj ET
+0.86 0.88 0.91 RG 0.8 w 48 664.0 m 564 664.0 l S
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 650.0 Td (Fecha) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 650.0 Td (2026-12-16 00:34:48 \(hora de Lima\)) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 636.0 Td (Estado) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 636.0 Td (APROBADO) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 622.0 Td (Resultado) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 622.0 Td (2149 peticiones, 32.573 % de error, p95 30000.0 ms; soporta 50 usuarios) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 608.0 Td (saludables) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 594.0 Td (Entorno) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 594.0 Td (Windows 10, Python 3.11.9, 6 CPU) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 580.0 Td (Comando) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 580.0 Td (python scripts/run_reported_tests.py carga --modo estres --segundos 60) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 566.0 Td (Comando) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 566.0 Td (python -m locust -f tests/carga/locustfile.py --headless \(lo lanza el) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 552.0 Td (script\)) Tj ET
+BT 0.05 0.47 0.30 rg /F2 12 Tf 48.0 534.0 Td (Estado final: APROBADO) Tj ET
+BT 0.10 0.32 0.65 rg /F2 13 Tf 48.0 512.0 Td (Veredicto de capacidad) Tj ET
+0.86 0.88 0.91 RG 0.8 w 48 506.0 m 564 506.0 l S
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 492.0 Td (Usuarios saludables) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 492.0 Td (50) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 478.0 Td (Punto de quiebre) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 478.0 Td (100 \(p95=3500 ms, error=73.53 %\)) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 48.0 464.0 Td (Usuarios) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 118.0 464.0 Td (Peticiones) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 208.0 464.0 Td (RPS) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 278.0 464.0 Td (p95 \(ms\)) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 358.0 464.0 Td (Error %) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 428.0 464.0 Td (Estado) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 456.0 m 564 456.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 449.0 Td (10) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 118.0 449.0 Td (218) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 208.0 449.0 Td (3.3) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 278.0 449.0 Td (770) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 358.0 449.0 Td (0.0) Tj ET
+BT 0.05 0.47 0.30 rg /F1 8.5 Tf 428.0 449.0 Td (SALUDABLE) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 441.0 m 564 441.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 434.0 Td (25) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 118.0 434.0 Td (540) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 208.0 434.0 Td (8.4) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 278.0 434.0 Td (1000) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 358.0 434.0 Td (0.0) Tj ET
+BT 0.05 0.47 0.30 rg /F1 8.5 Tf 428.0 434.0 Td (SALUDABLE) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 426.0 m 564 426.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 419.0 Td (50) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 118.0 419.0 Td (655) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 208.0 419.0 Td (10.8) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 278.0 419.0 Td (3000) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 358.0 419.0 Td (0.0) Tj ET
+BT 0.05 0.47 0.30 rg /F1 8.5 Tf 428.0 419.0 Td (SALUDABLE) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 411.0 m 564 411.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 404.0 Td (100) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 118.0 404.0 Td (136) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 208.0 404.0 Td (7.1) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 278.0 404.0 Td (3500) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 358.0 404.0 Td (73.53) Tj ET
+BT 0.70 0.10 0.10 rg /F1 8.5 Tf 428.0 404.0 Td (QUIEBRE) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 396.0 m 564 396.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 389.0 Td (150) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 118.0 389.0 Td (250) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 208.0 389.0 Td (7.5) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 278.0 389.0 Td (30000) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 358.0 389.0 Td (100.0) Tj ET
+BT 0.70 0.10 0.10 rg /F1 8.5 Tf 428.0 389.0 Td (QUIEBRE) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 381.0 m 564 381.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 374.0 Td (200) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 118.0 374.0 Td (350) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 208.0 374.0 Td (10.5) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 278.0 374.0 Td (30000) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 358.0 374.0 Td (100.0) Tj ET
+BT 0.70 0.10 0.10 rg /F1 8.5 Tf 428.0 374.0 Td (QUIEBRE) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 366.0 m 564 366.0 l S
+BT 0.10 0.32 0.65 rg /F2 13 Tf 48.0 347.0 Td (Por endpoint) Tj ET
+0.86 0.88 0.91 RG 0.8 w 48 341.0 m 564 341.0 l S
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 48.0 327.0 Td (Endpoint) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 254.0 327.0 Td (Peticiones) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 324.0 327.0 Td (Fallas) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 374.0 327.0 Td (Mediana) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 434.0 327.0 Td (p95) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 494.0 327.0 Td (Máx.) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 319.0 m 564 319.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 312.0 Td (Inventario: planchas) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 254.0 312.0 Td (442) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 324.0 312.0 Td (140) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 374.0 312.0 Td (2400) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 434.0 312.0 Td (30000) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 494.0 312.0 Td (30535) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 304.0 m 564 304.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 297.0 Td (Inventario: retazos) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 254.0 297.0 Td (320) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 324.0 297.0 Td (107) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 374.0 297.0 Td (2600) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 434.0 297.0 Td (30000) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 494.0 297.0 Td (30542) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 289.0 m 564 289.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 282.0 Td (Listar clientes) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 254.0 282.0 Td (292) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 324.0 282.0 Td (107) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 374.0 282.0 Td (2600) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 434.0 282.0 Td (30000) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 494.0 282.0 Td (30498) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 274.0 m 564 274.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 267.0 Td (Listar pedidos) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 254.0 267.0 Td (792) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 324.0 267.0 Td (237) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 374.0 267.0 Td (2600) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 434.0 267.0 Td (30000) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 494.0 267.0 Td (30534) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 259.0 m 564 259.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 252.0 Td (Mi sesión y permisos) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 254.0 252.0 Td (151) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 324.0 252.0 Td (56) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 374.0 252.0 Td (1300) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 434.0 252.0 Td (30000) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 494.0 252.0 Td (30649) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 244.0 m 564 244.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 237.0 Td (Tipos de vidrio) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 254.0 237.0 Td (152) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 324.0 237.0 Td (53) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 374.0 237.0 Td (2600) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 434.0 237.0 Td (30000) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 494.0 237.0 Td (30545) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 229.0 m 564 229.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 222.0 Td (Aggregated) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 254.0 222.0 Td (2149) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 324.0 222.0 Td (700) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 374.0 222.0 Td (2600) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 434.0 222.0 Td (30000) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 494.0 222.0 Td (30649) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 214.0 m 564 214.0 l S
+BT 0.40 0.43 0.50 rg /F1 8 Tf 48 24 Td (NewGlass - Prueba de estrés de la API \(Locust\) - página 1 de 1) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000000456 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+9150
+%%EOF
