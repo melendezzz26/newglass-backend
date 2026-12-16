@@ -1,0 +1,130 @@
+{
+  "tipo": "carga",
+  "titulo": "Prueba de carga de la API (Locust)",
+  "descripcion": "Usuarios simultáneos con sesión iniciada que consultan pedidos, inventario, clientes y su sesión. Escalones de 60 s: 10, 25, 50 usuarios. Un escalón es saludable si p95 <= 3000 ms y error < 5 %.",
+  "estado": "APROBADO",
+  "comandos": [
+    "python scripts/run_reported_tests.py carga --modo normal --segundos 60",
+    "python -m locust -f tests/carga/locustfile.py --headless (lo lanza el script)"
+  ],
+  "destino": "https://newglass-api-staging-5f52e8e9b00c.herokuapp.com",
+  "veredicto": {
+    "usuarios_saludables": 25,
+    "punto_de_quiebre": 50,
+    "motivo_quiebre": "p95=3200 ms, error=0.00 %"
+  },
+  "escalones": [
+    {
+      "usuarios": 10,
+      "peticiones": 224,
+      "fallas": 0,
+      "rps": 3.4,
+      "p95_ms": 790.0,
+      "error_pct": 0.0,
+      "saludable": true
+    },
+    {
+      "usuarios": 25,
+      "peticiones": 549,
+      "fallas": 0,
+      "rps": 8.6,
+      "p95_ms": 960.0,
+      "error_pct": 0.0,
+      "saludable": true
+    },
+    {
+      "usuarios": 50,
+      "peticiones": 702,
+      "fallas": 0,
+      "rps": 11.5,
+      "p95_ms": 3200.0,
+      "error_pct": 0.0,
+      "saludable": false
+    }
+  ],
+  "endpoints": [
+    {
+      "nombre": "Inventario: planchas",
+      "peticiones": 326,
+      "fallas": 0,
+      "mediana_ms": 1100.0,
+      "p95_ms": 2800.0,
+      "p99_ms": 3400.0,
+      "max_ms": 4064,
+      "rps": 1.81
+    },
+    {
+      "nombre": "Inventario: retazos",
+      "peticiones": 200,
+      "fallas": 0,
+      "mediana_ms": 920.0,
+      "p95_ms": 2900.0,
+      "p99_ms": 3500.0,
+      "max_ms": 3999,
+      "rps": 1.11
+    },
+    {
+      "nombre": "Listar clientes",
+      "peticiones": 197,
+      "fallas": 0,
+      "mediana_ms": 1100.0,
+      "p95_ms": 2700.0,
+      "p99_ms": 3200.0,
+      "max_ms": 3214,
+      "rps": 1.09
+    },
+    {
+      "nombre": "Listar pedidos",
+      "peticiones": 542,
+      "fallas": 0,
+      "mediana_ms": 1200.0,
+      "p95_ms": 2900.0,
+      "p99_ms": 3500.0,
+      "max_ms": 4167,
+      "rps": 3.0
+    },
+    {
+      "nombre": "Mi sesión y permisos",
+      "peticiones": 109,
+      "fallas": 0,
+      "mediana_ms": 530.0,
+      "p95_ms": 1400.0,
+      "p99_ms": 2300.0,
+      "max_ms": 2308,
+      "rps": 0.6
+    },
+    {
+      "nombre": "Tipos de vidrio",
+      "peticiones": 101,
+      "fallas": 0,
+      "mediana_ms": 1400.0,
+      "p95_ms": 3100.0,
+      "p99_ms": 3500.0,
+      "max_ms": 3982,
+      "rps": 0.56
+    },
+    {
+      "nombre": "Aggregated",
+      "peticiones": 1475,
+      "fallas": 0,
+      "mediana_ms": 1000.0,
+      "p95_ms": 2800.0,
+      "p99_ms": 3400.0,
+      "max_ms": 4167,
+      "rps": 8.17
+    }
+  ],
+  "resumen": {
+    "peticiones": 1475,
+    "fallas": 0,
+    "error_pct": 0.0,
+    "p95_ms": 2800.0,
+    "duracion_s": 190.4
+  },
+  "fecha": "2026-12-16 00:27:44 (hora de Lima)",
+  "entorno": {
+    "sistema": "Windows 10",
+    "python": "3.11.9",
+    "cpus": 6
+  }
+}

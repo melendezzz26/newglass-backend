@@ -1,0 +1,72 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 2510 >>
+stream
+BT 0.09 0.11 0.16 rg /F2 18 Tf 48.0 744.0 Td (Smoke de la API publicada) Tj ET
+BT 0.40 0.43 0.50 rg /F1 10 Tf 48.0 718.0 Td (Revisión rápida contra la API encendida: salud, inicio de sesión y lecturas principales. Necesita) Tj ET
+BT 0.40 0.43 0.50 rg /F1 10 Tf 48.0 704.0 Td (NEWGLASS_URL, NEWGLASS_USUARIO y NEWGLASS_CLAVE.) Tj ET
+BT 0.10 0.32 0.65 rg /F2 13 Tf 48.0 684.0 Td (Ejecución) Tj ET
+0.86 0.88 0.91 RG 0.8 w 48 678.0 m 564 678.0 l S
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 664.0 Td (Fecha) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 664.0 Td (2026-12-16 00:19:17 \(hora de Lima\)) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 650.0 Td (Estado) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 650.0 Td (APROBADO) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 636.0 Td (Resultado) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 636.0 Td (11/11 aprobadas; 0 fallidas; 0 con error; 0 omitidas; 18.4 s) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 622.0 Td (Entorno) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 622.0 Td (Windows 10, Python 3.11.9, 6 CPU) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 608.0 Td (Comando) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 608.0 Td (python -m pytest tests/smoke) Tj ET
+BT 0.05 0.47 0.30 rg /F2 12 Tf 48.0 590.0 Td (Estado final: APROBADO) Tj ET
+BT 0.10 0.32 0.65 rg /F2 13 Tf 48.0 568.0 Td (Resultado por archivo) Tj ET
+0.86 0.88 0.91 RG 0.8 w 48 562.0 m 564 562.0 l S
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 48.0 548.0 Td (Archivo) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 344.0 548.0 Td (Total) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 384.0 548.0 Td (Aprob.) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 429.0 548.0 Td (Fallidas) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 479.0 548.0 Td (Omit.) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 519.0 548.0 Td (Seg.) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 540.0 m 564 540.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 533.0 Td (tests/smoke/test_smoke_api.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 533.0 Td (11) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 533.0 Td (11) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 533.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 533.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 533.0 Td (13.81) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 525.0 m 564 525.0 l S
+BT 0.10 0.32 0.65 rg /F2 13 Tf 48.0 506.0 Td (Pruebas fallidas) Tj ET
+0.86 0.88 0.91 RG 0.8 w 48 500.0 m 564 500.0 l S
+BT 0.09 0.11 0.16 rg /F1 10 Tf 48.0 486.0 Td (Ninguna.) Tj ET
+BT 0.40 0.43 0.50 rg /F1 8 Tf 48 24 Td (NewGlass - Smoke de la API publicada - página 1 de 1) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000000456 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+3018
+%%EOF
