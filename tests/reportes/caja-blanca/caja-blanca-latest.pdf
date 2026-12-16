@@ -1,0 +1,122 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 6061 >>
+stream
+BT 0.09 0.11 0.16 rg /F2 18 Tf 48.0 744.0 Td (Pruebas de caja blanca del backend) Tj ET
+BT 0.40 0.43 0.50 rg /F1 10 Tf 48.0 718.0 Td (Pruebas que conocen el diseÒo interno: reglas de arquitectura por capas y concurrencia \(colas, workers) Tj ET
+BT 0.40 0.43 0.50 rg /F1 10 Tf 48.0 704.0 Td (separados, reinicios de la API, stock compartido\).) Tj ET
+BT 0.10 0.32 0.65 rg /F2 13 Tf 48.0 684.0 Td (EjecuciÛn) Tj ET
+0.86 0.88 0.91 RG 0.8 w 48 678.0 m 564 678.0 l S
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 664.0 Td (Fecha) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 664.0 Td (2026-12-16 01:38:16 \(hora de Lima\)) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 650.0 Td (Estado) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 650.0 Td (APROBADO) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 636.0 Td (Resultado) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 636.0 Td (10/77 aprobadas; 0 fallidas; 0 con error; 67 omitidas; 11.0 s) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 622.0 Td (Entorno) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 622.0 Td (Windows 10, Python 3.11.9, 12 CPU) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 608.0 Td (Comando) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 608.0 Td (python -m pytest tests/caja_blanca) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 594.0 Td (Comando) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 594.0 Td (python -m pytest) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 580.0 Td (tests/integration/optimization/test_comparison_queue_v2.py) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 566.0 Td (Comando) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 566.0 Td (python -m pytest) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 552.0 Td (tests/integration/optimization/test_comparison_v2_http_restart.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 538.0 Td (tests/integration/optimization/test_distributed_progress.py) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 524.0 Td (Comando) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 524.0 Td (python -m pytest) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 510.0 Td (tests/integration/optimization/test_scale_multiprocess_admission.py) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 496.0 Td (Comando) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 496.0 Td (python -m pytest) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 482.0 Td (tests/integration/optimization/test_comparison_supervision_v2.py) Tj ET
+BT 0.05 0.47 0.30 rg /F2 12 Tf 48.0 464.0 Td (Estado final: APROBADO) Tj ET
+BT 0.10 0.32 0.65 rg /F2 13 Tf 48.0 442.0 Td (Resultado por archivo) Tj ET
+0.86 0.88 0.91 RG 0.8 w 48 436.0 m 564 436.0 l S
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 48.0 422.0 Td (Archivo) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 344.0 422.0 Td (Total) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 384.0 422.0 Td (Aprob.) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 429.0 422.0 Td (Fallidas) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 479.0 422.0 Td (Omit.) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 519.0 422.0 Td (Seg.) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 414.0 m 564 414.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 407.0 Td (tests/caja_blanca/test_arquitectura_capas.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 407.0 Td (10) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 407.0 Td (10) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 407.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 407.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 407.0 Td (0.61) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 399.0 m 564 399.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 392.0 Td (tests/integration/optimization/test_comparison_queue_v2.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 392.0 Td (6) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 392.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 392.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 392.0 Td (6) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 392.0 Td (0.01) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 384.0 m 564 384.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 377.0 Td (tests/integration/optimization/test_comparison_supervision_v2.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 377.0 Td (32) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 377.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 377.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 377.0 Td (32) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 377.0 Td (0.02) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 369.0 m 564 369.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 362.0 Td (tests/integration/optimization/test_comparison_v2_http_restart.p) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 351.0 Td (y) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 362.0 Td (21) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 362.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 362.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 362.0 Td (21) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 362.0 Td (0.04) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 343.0 m 564 343.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 336.0 Td (tests/integration/optimization/test_distributed_progress.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 336.0 Td (5) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 336.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 336.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 336.0 Td (5) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 336.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 328.0 m 564 328.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 321.0 Td (tests/integration/optimization/test_scale_multiprocess_admission) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 310.0 Td (.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 321.0 Td (3) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 321.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 321.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 321.0 Td (3) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 321.0 Td (0.01) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 302.0 m 564 302.0 l S
+BT 0.10 0.32 0.65 rg /F2 13 Tf 48.0 283.0 Td (Pruebas fallidas) Tj ET
+0.86 0.88 0.91 RG 0.8 w 48 277.0 m 564 277.0 l S
+BT 0.09 0.11 0.16 rg /F1 10 Tf 48.0 263.0 Td (Ninguna.) Tj ET
+BT 0.40 0.43 0.50 rg /F1 8 Tf 48 24 Td (NewGlass - Pruebas de caja blanca del backend - p·gina 1 de 1) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000000456 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+6569
+%%EOF

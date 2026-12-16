@@ -1,0 +1,43 @@
+{
+  "tipo": "seguridad",
+  "titulo": "Análisis de seguridad del backend",
+  "descripcion": "bandit revisa el código Python buscando patrones inseguros; pip-audit compara las dependencias con la base de vulnerabilidades conocidas (PyPI/OSV).",
+  "estado": "APROBADO",
+  "comandos": [
+    "python -m bandit -r app -f json",
+    "python -m pip_audit -r requirements.txt -f json"
+  ],
+  "notas": [],
+  "resumen": {
+    "lineas_analizadas": 19459,
+    "hallazgos_bandit": 2,
+    "hallazgos_altos": 0,
+    "hallazgos_sin_revisar": 0,
+    "paquetes_revisados": 39,
+    "vulnerabilidades": 0,
+    "duracion_s": 60.0
+  },
+  "hallazgos": [
+    {
+      "regla": "B105",
+      "severidad": "LOW",
+      "archivo": "app/modules/authentication/application/use_cases.py:22",
+      "mensaje": "Possible hardcoded password: '$2b$12$C6UzMDM.H6dfI/f/IKcEeO5xEiWKrTSo4yCjsPYOjfnyLFyO8JoYa'",
+      "analisis": "Hash bcrypt de una contraseña descartada; iguala el tiempo de respuesta para usuarios inexistentes."
+    },
+    {
+      "regla": "B608",
+      "severidad": "MEDIUM",
+      "archivo": "app/modules/events/infrastructure/postgres_source.py:93",
+      "mensaje": "Possible SQL injection vector through string-based query construction.",
+      "analisis": "Solo se interpola la constante RETENTION del propio código; no entra ningún dato del usuario."
+    }
+  ],
+  "vulnerabilidades": [],
+  "fecha": "2026-12-16 01:37:01 (hora de Lima)",
+  "entorno": {
+    "sistema": "Windows 10",
+    "python": "3.11.9",
+    "cpus": 12
+  }
+}

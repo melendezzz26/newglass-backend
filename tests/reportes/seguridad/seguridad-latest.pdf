@@ -1,0 +1,82 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 3502 >>
+stream
+BT 0.09 0.11 0.16 rg /F2 18 Tf 48.0 744.0 Td (Análisis de seguridad del backend) Tj ET
+BT 0.40 0.43 0.50 rg /F1 10 Tf 48.0 718.0 Td (bandit revisa el código Python buscando patrones inseguros; pip-audit compara las dependencias con la) Tj ET
+BT 0.40 0.43 0.50 rg /F1 10 Tf 48.0 704.0 Td (base de vulnerabilidades conocidas \(PyPI/OSV\).) Tj ET
+BT 0.10 0.32 0.65 rg /F2 13 Tf 48.0 684.0 Td (Ejecución) Tj ET
+0.86 0.88 0.91 RG 0.8 w 48 678.0 m 564 678.0 l S
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 664.0 Td (Fecha) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 664.0 Td (2026-12-16 01:37:01 \(hora de Lima\)) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 650.0 Td (Estado) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 650.0 Td (APROBADO) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 636.0 Td (Resultado) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 636.0 Td (bandit: 2 hallazgos \(0 altos, 0 sin revisar\) en 19459 líneas; pip-audit:) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 622.0 Td (0 vulnerabilidades en 39 paquetes) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 608.0 Td (Entorno) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 608.0 Td (Windows 10, Python 3.11.9, 12 CPU) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 594.0 Td (Comando) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 594.0 Td (python -m bandit -r app -f json) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 580.0 Td (Comando) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 580.0 Td (python -m pip_audit -r requirements.txt -f json) Tj ET
+BT 0.05 0.47 0.30 rg /F2 12 Tf 48.0 562.0 Td (Estado final: APROBADO) Tj ET
+BT 0.10 0.32 0.65 rg /F2 13 Tf 48.0 540.0 Td (Hallazgos de bandit) Tj ET
+0.86 0.88 0.91 RG 0.8 w 48 534.0 m 564 534.0 l S
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 48.0 520.0 Td (Regla) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 93.0 520.0 Td (Severidad) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 153.0 520.0 Td (Ubicación) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 353.0 520.0 Td (Análisis) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 512.0 m 564 512.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 505.0 Td (B105) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 93.0 505.0 Td (LOW) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 153.0 505.0 Td (app/modules/authentication/application/use_) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 153.0 494.0 Td (cases.py:22) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 353.0 505.0 Td (Hash bcrypt de una contraseña descartada;) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 353.0 494.0 Td (iguala el tiempo de respuesta para usuarios) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 353.0 483.0 Td (inexistentes.) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 475.0 m 564 475.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 468.0 Td (B608) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 93.0 468.0 Td (MEDIUM) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 153.0 468.0 Td (app/modules/events/infrastructure/postgres_) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 153.0 457.0 Td (source.py:93) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 353.0 468.0 Td (Solo se interpola la constante RETENTION del) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 353.0 457.0 Td (propio código; no entra ningún dato del) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 353.0 446.0 Td (usuario.) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 438.0 m 564 438.0 l S
+BT 0.10 0.32 0.65 rg /F2 13 Tf 48.0 419.0 Td (Vulnerabilidades en dependencias \(pip-audit\)) Tj ET
+0.86 0.88 0.91 RG 0.8 w 48 413.0 m 564 413.0 l S
+BT 0.09 0.11 0.16 rg /F1 10 Tf 48.0 399.0 Td (Ninguna vulnerabilidad conocida.) Tj ET
+BT 0.40 0.43 0.50 rg /F1 8 Tf 48 24 Td (NewGlass - Análisis de seguridad del backend - página 1 de 1) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000000456 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+4010
+%%EOF

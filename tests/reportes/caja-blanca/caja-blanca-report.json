@@ -1,0 +1,562 @@
+{
+  "tipo": "caja-blanca",
+  "titulo": "Pruebas de caja blanca del backend",
+  "descripcion": "Pruebas que conocen el diseño interno: reglas de arquitectura por capas y concurrencia (colas, workers separados, reinicios de la API, stock compartido).",
+  "estado": "APROBADO",
+  "comandos": [
+    "python -m pytest tests/caja_blanca",
+    "python -m pytest tests/integration/optimization/test_comparison_queue_v2.py",
+    "python -m pytest tests/integration/optimization/test_comparison_v2_http_restart.py tests/integration/optimization/test_distributed_progress.py",
+    "python -m pytest tests/integration/optimization/test_scale_multiprocess_admission.py",
+    "python -m pytest tests/integration/optimization/test_comparison_supervision_v2.py"
+  ],
+  "codigos_salida": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "resumen": {
+    "total": 77,
+    "aprobadas": 10,
+    "fallidas": 0,
+    "errores": 0,
+    "omitidas": 67,
+    "duracion_s": 11.0
+  },
+  "archivos": [
+    {
+      "archivo": "tests/caja_blanca/test_arquitectura_capas.py",
+      "total": 10,
+      "aprobadas": 10,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.61
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_queue_v2.py",
+      "total": 6,
+      "aprobadas": 0,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 6,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "total": 32,
+      "aprobadas": 0,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 32,
+      "segundos": 0.02
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "total": 21,
+      "aprobadas": 0,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 21,
+      "segundos": 0.04
+    },
+    {
+      "archivo": "tests/integration/optimization/test_distributed_progress.py",
+      "total": 5,
+      "aprobadas": 0,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 5,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/integration/optimization/test_scale_multiprocess_admission.py",
+      "total": 3,
+      "aprobadas": 0,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 3,
+      "segundos": 0.01
+    }
+  ],
+  "fallos": [],
+  "omitidas": [
+    {
+      "archivo": "tests/integration/optimization/test_comparison_queue_v2.py",
+      "prueba": "test_three_roles_queued_restart_active_cancel_and_other_jobs_complete",
+      "estado": "omitida",
+      "segundos": 0.013,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_queue_v2.py",
+      "prueba": "test_idempotency_order_conflict_queue_capacity_and_queued_cancellation",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_queue_v2.py",
+      "prueba": "test_revocation_in_queue_and_worker_failure_are_independent",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_queue_v2.py",
+      "prueba": "test_parallel_retries_and_claims_keep_one_job_per_key_and_one_active",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_queue_v2.py",
+      "prueba": "test_simultaneous_admission_respects_the_last_queue_slot",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_queue_v2.py",
+      "prueba": "test_concurrent_v4_confirmations_cannot_consume_shared_stock_twice",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_two_apis_two_reclaimers_and_api_restart_do_not_interrupt_calculation",
+      "estado": "omitida",
+      "segundos": 0.019,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_dead_worker_keeps_slot_and_fences_stale_token",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_operator_release_frees_the_slot_of_a_dead_owner_with_audit",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_closed_api_recovers_and_cancels_an_existing_comparison",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_durable_active_and_waiting_cancellation_permission_revocation",
+      "estado": "omitida",
+      "segundos": 0.002,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_temporary_database_outage_never_reassigns_a_live_job",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_cutover_adopts_only_waiting_2a_without_changing_history",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_cutover_rolls_back_if_a_2a_owner_is_ambiguous",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_hidden_pilot_policy_rejects_legacy_admission",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_live_stale_owner_blocks_then_pre_dispatch_death_allows_one_new_generation",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_death_after_committed_join_preserves_v4_result_and_closes_without_retry",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_mixed_policy_excludes_v1_and_v2_both_ways_and_cancels_bf",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_upgrade_keeps_2b1_current_and_waiting_records_without_rewriting_snapshots",
+      "estado": "omitida",
+      "segundos": 0.003,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_durable_ff_owns_the_shared_slot_across_api_restart_and_concurrent_confirmation",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_ff_waits_during_v2_and_uses_opportunity_after_verified_close",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_ff_waits_during_v1_and_checks_permissions_at_claim",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_ff_recovers_once_before_dispatch_and_fences_old_generation",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_ff_crash_after_dispatch_keeps_order_and_slot_blocked",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_ff_worker_death_after_atomic_result_preserves_result_and_frees_slot",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_ff_transient_postgres_outage_waits_for_join_before_releasing_the_slot",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_v2_http_restart.py",
+      "prueba": "test_ff_and_v2_share_the_last_waiting_place",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_distributed_progress.py",
+      "prueba": "test_three_sessions_work_during_v2_and_resume_progress_across_apis",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_distributed_progress.py",
+      "prueba": "test_ff_replays_retained_events_and_recovers_expired_cursor_from_snapshot",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_distributed_progress.py",
+      "prueba": "test_saturation_revocation_and_postgres_reconnection_are_safe",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_distributed_progress.py",
+      "prueba": "test_open_stock_protection_blocks_confirmation_until_only_that_job_closes",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_distributed_progress.py",
+      "prueba": "test_additive_migration_backfills_old_open_references_without_history_events",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_scale_multiprocess_admission.py",
+      "prueba": "test_second_comparison_is_rejected_while_first_owns_process[False-active_runs]",
+      "estado": "omitida",
+      "segundos": 0.011,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_scale_multiprocess_admission.py",
+      "prueba": "test_second_comparison_is_rejected_while_first_owns_process[True-active_runs_per_user]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_scale_multiprocess_admission.py",
+      "prueba": "test_two_processes_admit_comparisons_independently",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_common_capture_independent_commits_external_join_and_no_consumption",
+      "estado": "omitida",
+      "segundos": 0.012,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_concurrent_acceptance_freezes_once_and_rolls_back_invalid_requests",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_local_process_and_ipc_failure_preserve_other_five[crash_hf]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_local_process_and_ipc_failure_preserve_other_five[oversize_hf]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_database_write_failure_does_not_emit_false_persistence",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_observer_cannot_release_admission_while_supervisor_alive[disconnected]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_observer_cannot_release_admission_while_supervisor_alive[blocked]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_native_m6_diagnostic_survives_process_and_database[EXPANSION_LIMIT-limits0]",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_native_m6_diagnostic_survives_process_and_database[GEOMETRY_PROBE_LIMIT-limits1]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_native_m6_diagnostic_survives_process_and_database[STATE_MEMORY_LIMIT-limits2]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_native_m6_diagnostic_survives_process_and_database[TIME_LIMIT-limits3]",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_global_abort_and_shutdown_close_never_started_workers[deadline]",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_global_abort_and_shutdown_close_never_started_workers[shutdown]",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_failed_closure_commit_keeps_lease_until_successful_retry",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_startup_recovery_ignores_standalone_ff_and_keeps_invalid_comparison_reserved",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_recovery_requires_process_identity_proof_without_recalculation[dead]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_recovery_requires_process_identity_proof_without_recalculation[live]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_recovery_requires_process_identity_proof_without_recalculation[reused_pid]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_recovery_requires_process_identity_proof_without_recalculation[unknown]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_recovery_requires_process_identity_proof_without_recalculation[spawn_intent]",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_recovery_requires_process_identity_proof_without_recalculation[dead_worker]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_recovery_requires_process_identity_proof_without_recalculation[joined_worker]",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_legacy_admission_and_preflight_reject_before_acceptance",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_v1_external_owner_commits_after_join_and_shared_retention_handoff",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_fastapi_lifespan_recovers_and_shuts_down_real_v2_without_routes",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_spawn_failure_keeps_other_engines_and_closes_spawn_intent",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_owner_allocation_failure_after_acceptance_keeps_operational_block",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_recovery_on_unsupported_platform_keeps_block_without_pid_inference",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_cancel_request_without_verified_local_owner_never_persists_or_stops_unrelated_job",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_cancel_intent_recovery_never_assumes_process_death_and_marks_safe_terminal",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_user_cancel_during_bf_preserves_ff_result_and_prevents_later_dispatch",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    },
+    {
+      "archivo": "tests/integration/optimization/test_comparison_supervision_v2.py",
+      "prueba": "test_cancel_racing_natural_completion_keeps_completed_result",
+      "estado": "omitida",
+      "segundos": 0.001,
+      "mensaje": "No hay binarios PostgreSQL locales para crear un clúster aislado."
+    }
+  ],
+  "fecha": "2026-12-16 01:38:16 (hora de Lima)",
+  "entorno": {
+    "sistema": "Windows 10",
+    "python": "3.11.9",
+    "cpus": 12
+  }
+}
