@@ -84,6 +84,22 @@ class WorkerJobs:
     def require_pilot(self):
         require_pilot(self.session, protect_admission=True)
 
+    def require_worker_ready(self, *, stale_after_seconds=60):
+        try:
+            latest, now = self.session.execute(
+                select(func.max(Slot.ready_at), func.clock_timestamp())
+            ).one()
+        except Exception:
+            raise RunError("WORKER_UNAVAILABLE",
+                "No hay un servidor de cálculo activo; inténtalo en unos minutos",
+                details={"request_accepted": False}) from None
+        if latest is None or latest <= now - timedelta(seconds=stale_after_seconds):
+            error = RunError("WORKER_UNAVAILABLE",
+                "No hay un servidor de cálculo activo; inténtalo en unos minutos",
+                details={"request_accepted": False})
+            error.retry_after = 60
+            raise error
+
     def require_durable_ff(self):
         require_durable_ff(self.session)
 

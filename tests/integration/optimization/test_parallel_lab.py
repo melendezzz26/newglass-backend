@@ -14,7 +14,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from sqlalchemy import create_engine, func, select, text
+from sqlalchemy import create_engine, func, select, text, update
 from sqlalchemy.exc import IntegrityError
 
 from app.models import Configuracion, MovimientoInventario, OptimizationWorkerJob, OptimizationWorkerSlot, Plancha
@@ -34,8 +34,15 @@ INV = "/api/inventory/planchas"
 def test_default_capacity_is_one_and_slot_two_cannot_be_overallocated(worker_db):
     data = worker_db
     activate(data)
+    # This test isolates the database capacity constraint; it does not start a worker.
+    # Supply a fresh synthetic heartbeat because admission now requires worker availability.
+    with data.sessions.begin() as db:
+        db.execute(update(OptimizationWorkerSlot).where(OptimizationWorkerSlot.id == 1)
+                   .values(ready_at=func.clock_timestamp()))
     _, client = data.services.api("default-capacity")
-    identifier = accept(client, data, "A").json()["comparison_id"]
+    response = accept(client, data, "A")
+    assert response.status_code == 201, response.text
+    identifier = response.json()["comparison_id"]
     with data.sessions() as db:
         assert db.scalars(select(OptimizationWorkerSlot.id)).all() == [1]
     with pytest.raises(IntegrityError) as refused:
