@@ -13,7 +13,9 @@ def test_postgres_probe_sets_transaction_local_timeout(isolated_postgres, monkey
         def record(conn, cursor, statement, parameters, context, executemany):
             statements.append((statement, parameters))
         sa.event.listen(engine, "before_cursor_execute", record)
-        assert check_database() is True
+        database_ready, schema = check_database()
+        assert database_ready is True
+        assert schema in {"ok", "pendiente"}
         assert any("set_config" in sql and params["timeout"] == "3000" for sql, params in statements)
         assert any(sql == "SELECT 1" for sql, _ in statements)
         with engine.connect() as connection:

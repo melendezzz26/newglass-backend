@@ -34,7 +34,8 @@ def test_ready_queries_select_one(monkeypatch):
         with TestClient(app) as client:
             response = client.get("/health/ready")
         assert response.status_code == 200
-        assert response.json() == {"status": "ready"}
+        assert response.json()["status"] == "ready"
+        assert response.json()["schema"] in {"ok", "pendiente"}
         assert "SELECT 1" in statements
     finally:
         event.remove(engine, "before_cursor_execute", record)
@@ -48,7 +49,7 @@ def test_ready_sanitizes_failures(monkeypatch, failure, caplog):
     with TestClient(app) as client:
         response = client.get("/health/ready")
     assert response.status_code == 503
-    assert response.json() == {"status": "not_ready"}
+    assert response.json() == {"status": "not_ready", "schema": "pendiente"}
     assert "synthetic" not in response.text + caplog.text
 
 
@@ -72,7 +73,7 @@ def test_ready_timeout_does_not_queue_more_work(monkeypatch):
             assert entered.is_set()
             assert monotonic() - start < 0.75
             assert response.status_code == 503
-            assert response.json() == {"status": "not_ready"}
+            assert response.json() == {"status": "not_ready", "schema": "pendiente"}
             assert client.get("/health/ready").status_code == 503
             assert client.get("/health/live").status_code == 200
             assert calls == [1]
