@@ -2,13 +2,16 @@
 
 Notebook: [`Experimentacion_Seis_Motores_Pedidos.ipynb`](Experimentacion_Seis_Motores_Pedidos.ipynb)
 
-Abrir en Colab (una vez fusionado en `main`):
+Abrir en Colab:
 https://colab.research.google.com/github/melendezzz26/newglass-backend/blob/main/docs/evidence/experimentacion-pedidos/Experimentacion_Seis_Motores_Pedidos.ipynb
 
-Mientras el cambio esté en revisión, el mismo enlace funciona con la rama:
-https://colab.research.google.com/github/melendezzz26/newglass-backend/blob/claude/project-thread-w2qwda/docs/evidence/experimentacion-pedidos/Experimentacion_Seis_Motores_Pedidos.ipynb
-
 Luego *Entorno de ejecución → Ejecutar todas*. Con 100 pedidos la corrida tarda unos 10 minutos.
+
+**Versión de los motores:** el notebook fija `COMMIT = 106d6f4` (versión de `main` al 16/12/2026).
+Las tablas y figuras guardadas se obtuvieron con ese commit. Respecto de la corrida anterior (commit `88ef4c6`), las
+disposiciones, las planchas, los trazos y el aprovechamiento no cambian; sí cambian la **merma** y el **retazo
+recuperable**, porque desde `b59301a` una plancha puede devolver varios retazos al inventario y la merma se calcula
+sobre esa política. Quien compare con una corrida propia debe usar el mismo commit y los mismos parámetros de la celda 2.
 
 La versión guardada en el repositorio ya está ejecutada con 100 pedidos generados con la semilla 2026, de modo que
 las tablas y los gráficos se ven sin ejecutar nada. La carpeta `resultados_experimento/` contiene las figuras en PNG,
