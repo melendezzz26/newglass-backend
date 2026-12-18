@@ -1,0 +1,871 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 14324 >>
+stream
+BT 0.09 0.11 0.16 rg /F2 18 Tf 48.0 744.0 Td (Pruebas unitarias del backend) Tj ET
+BT 0.40 0.43 0.50 rg /F1 10 Tf 48.0 718.0 Td (Dominio, casos de uso y motores de optimizaciÛn probados de forma aislada, sin base de datos real.) Tj ET
+BT 0.10 0.32 0.65 rg /F2 13 Tf 48.0 698.0 Td (EjecuciÛn) Tj ET
+0.86 0.88 0.91 RG 0.8 w 48 692.0 m 564 692.0 l S
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 678.0 Td (Fecha) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 678.0 Td (2026-12-18 12:15:16 \(hora de Lima\)) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 664.0 Td (Estado) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 664.0 Td (APROBADO) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 650.0 Td (Resultado) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 650.0 Td (2312/2344 aprobadas; 0 fallidas; 0 con error; 32 omitidas; 55.8 s) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 636.0 Td (Entorno) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 636.0 Td (Windows 10, Python 3.11.9, 32 CPU) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 622.0 Td (Comando) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 622.0 Td (python -m pytest tests/unit tests/optimization) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 608.0 Td (--ignore=tests/unit/optimization/test_comparison_runner.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 594.0 Td (--ignore=tests/unit/optimization/test_sequential_runner.py) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 580.0 Td (Comando) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 580.0 Td (python -m pytest tests/unit/optimization/test_comparison_runner.py) Tj ET
+BT 0.09 0.11 0.16 rg /F2 10 Tf 48.0 566.0 Td (Comando) Tj ET
+BT 0.09 0.11 0.16 rg /F1 10 Tf 198.0 566.0 Td (python -m pytest tests/unit/optimization/test_sequential_runner.py) Tj ET
+BT 0.05 0.47 0.30 rg /F2 12 Tf 48.0 548.0 Td (Estado final: APROBADO) Tj ET
+BT 0.10 0.32 0.65 rg /F2 13 Tf 48.0 526.0 Td (Resultado por archivo) Tj ET
+0.86 0.88 0.91 RG 0.8 w 48 520.0 m 564 520.0 l S
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 48.0 506.0 Td (Archivo) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 344.0 506.0 Td (Total) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 384.0 506.0 Td (Aprob.) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 429.0 506.0 Td (Fallidas) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 479.0 506.0 Td (Omit.) Tj ET
+BT 0.09 0.11 0.16 rg /F2 8.5 Tf 519.0 506.0 Td (Seg.) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 498.0 m 564 498.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 491.0 Td (tests/optimization/test_placement.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 491.0 Td (97) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 491.0 Td (97) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 491.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 491.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 491.0 Td (0.01) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 483.0 m 564 483.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 476.0 Td (tests/optimization/test_raster_mask.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 476.0 Td (21) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 476.0 Td (21) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 476.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 476.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 476.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 468.0 m 564 468.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 461.0 Td (tests/optimization/test_rasterize_material.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 461.0 Td (16) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 461.0 Td (16) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 461.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 461.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 461.0 Td (0.18) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 453.0 m 564 453.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 446.0 Td (tests/optimization/test_rasterize_polygon.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 446.0 Td (19) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 446.0 Td (19) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 446.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 446.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 446.0 Td (0.1) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 438.0 m 564 438.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 431.0 Td (tests/optimization/test_rasterize_standard.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 431.0 Td (24) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 431.0 Td (24) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 431.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 431.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 431.0 Td (0.02) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 423.0 m 564 423.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 416.0 Td (tests/unit/authentication/test_client_ip.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 416.0 Td (9) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 416.0 Td (9) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 416.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 416.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 416.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 408.0 m 564 408.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 401.0 Td (tests/unit/authentication/test_layer_dependencies.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 401.0 Td (3) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 401.0 Td (3) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 401.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 401.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 401.0 Td (0.01) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 393.0 m 564 393.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 386.0 Td (tests/unit/authentication/test_login_attempt_store.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 386.0 Td (7) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 386.0 Td (7) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 386.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 386.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 386.0 Td (0.09) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 378.0 m 564 378.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 371.0 Td (tests/unit/authentication/test_login_attempt_use_case.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 371.0 Td (10) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 371.0 Td (10) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 371.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 371.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 371.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 363.0 m 564 363.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 356.0 Td (tests/unit/authentication/test_login_attempts_policy.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 356.0 Td (18) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 356.0 Td (18) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 356.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 356.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 356.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 348.0 m 564 348.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 341.0 Td (tests/unit/authentication/test_permission_catalog.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 341.0 Td (5) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 341.0 Td (5) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 341.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 341.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 341.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 333.0 m 564 333.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 326.0 Td (tests/unit/authentication/test_permission_seed.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 326.0 Td (10) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 326.0 Td (10) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 326.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 326.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 326.0 Td (0.08) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 318.0 m 564 318.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 311.0 Td (tests/unit/authentication/test_use_cases.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 311.0 Td (11) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 311.0 Td (11) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 311.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 311.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 311.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 303.0 m 564 303.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 296.0 Td (tests/unit/authentication/test_username.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 296.0 Td (26) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 296.0 Td (26) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 296.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 296.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 296.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 288.0 m 564 288.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 281.0 Td (tests/unit/clients/test_layer_dependencies.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 281.0 Td (2) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 281.0 Td (2) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 281.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 281.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 281.0 Td (0.01) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 273.0 m 564 273.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 266.0 Td (tests/unit/clients/test_use_cases.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 266.0 Td (36) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 266.0 Td (36) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 266.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 266.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 266.0 Td (0.02) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 258.0 m 564 258.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 251.0 Td (tests/unit/events/test_server_events.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 251.0 Td (8) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 251.0 Td (8) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 251.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 251.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 251.0 Td (6.31) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 243.0 m 564 243.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 236.0 Td (tests/unit/inventory/test_catalog.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 236.0 Td (35) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 236.0 Td (35) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 236.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 236.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 236.0 Td (0.03) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 228.0 m 564 228.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 221.0 Td (tests/unit/inventory/test_geometry.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 221.0 Td (169) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 221.0 Td (169) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 221.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 221.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 221.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 213.0 m 564 213.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 206.0 Td (tests/unit/inventory/test_movement_history.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 206.0 Td (7) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 206.0 Td (7) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 206.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 206.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 206.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 198.0 m 564 198.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 191.0 Td (tests/unit/inventory/test_movement_model.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 191.0 Td (4) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 191.0 Td (4) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 191.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 191.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 191.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 183.0 m 564 183.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 176.0 Td (tests/unit/inventory/test_service.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 176.0 Td (134) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 176.0 Td (134) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 176.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 176.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 176.0 Td (0.12) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 168.0 m 564 168.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 161.0 Td (tests/unit/inventory/test_writeoff.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 161.0 Td (19) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 161.0 Td (19) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 161.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 161.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 161.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 153.0 m 564 153.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 146.0 Td (tests/unit/modules/orders/application/test_order_quantity_limit.) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 135.0 Td (py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 146.0 Td (11) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 146.0 Td (11) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 146.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 146.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 146.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 127.0 m 564 127.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 120.0 Td (tests/unit/modules/orders/application/test_piece_fit.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 120.0 Td (3) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 120.0 Td (3) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 120.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 120.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 120.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 112.0 m 564 112.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 105.0 Td (tests/unit/modules/orders/application/test_preview_import.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 105.0 Td (19) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 105.0 Td (19) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 105.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 105.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 105.0 Td (0.01) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 97.0 m 564 97.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 90.0 Td (tests/unit/modules/orders/application/test_use_cases.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 90.0 Td (27) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 90.0 Td (27) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 90.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 90.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 90.0 Td (0.02) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 82.0 m 564 82.0 l S
+BT 0.40 0.43 0.50 rg /F1 8 Tf 48 24 Td (NewGlass - Pruebas unitarias del backend - p·gina 1 de 3) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 19592 >>
+stream
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 744.0 Td (tests/unit/modules/orders/domain/test_bulk_import.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 744.0 Td (52) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 744.0 Td (52) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 744.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 744.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 744.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 736.0 m 564 736.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 729.0 Td (tests/unit/modules/orders/domain/test_domain_geometry.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 729.0 Td (21) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 729.0 Td (21) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 729.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 729.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 729.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 721.0 m 564 721.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 714.0 Td (tests/unit/modules/orders/domain/test_polygon_construction.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 714.0 Td (13) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 714.0 Td (13) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 714.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 714.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 714.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 706.0 m 564 706.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 699.0 Td (tests/unit/modules/orders/infrastructure/test_spreadsheet_reader) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 688.0 Td (.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 699.0 Td (33) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 699.0 Td (33) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 699.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 699.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 699.0 Td (0.45) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 680.0 m 564 680.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 673.0 Td (tests/unit/modules/orders/test_layer_dependencies.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 673.0 Td (2) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 673.0 Td (2) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 673.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 673.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 673.0 Td (0.01) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 665.0 m 564 665.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 658.0 Td (tests/unit/optimization/test_accept_run_load_limits.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 658.0 Td (12) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 658.0 Td (12) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 658.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 658.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 658.0 Td (0.16) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 650.0 m 564 650.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 643.0 Td (tests/unit/optimization/test_beam_memory.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 643.0 Td (9) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 643.0 Td (9) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 643.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 643.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 643.0 Td (0.5) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 635.0 m 564 635.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 628.0 Td (tests/unit/optimization/test_beam_memory_incremental.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 628.0 Td (13) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 628.0 Td (13) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 628.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 628.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 628.0 Td (4.88) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 620.0 m 564 620.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 613.0 Td (tests/unit/optimization/test_beam_search.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 613.0 Td (6) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 613.0 Td (6) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 613.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 613.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 613.0 Td (0.34) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 605.0 m 564 605.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 598.0 Td (tests/unit/optimization/test_beam_search_independent.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 598.0 Td (12) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 598.0 Td (12) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 598.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 598.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 598.0 Td (0.05) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 590.0 m 564 590.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 583.0 Td (tests/unit/optimization/test_beam_search_t02.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 583.0 Td (13) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 583.0 Td (13) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 583.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 583.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 583.0 Td (1.11) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 575.0 m 564 575.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 568.0 Td (tests/unit/optimization/test_best_fit.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 568.0 Td (23) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 568.0 Td (23) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 568.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 568.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 568.0 Td (0.03) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 560.0 m 564 560.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 553.0 Td (tests/unit/optimization/test_best_residual_fit.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 553.0 Td (34) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 553.0 Td (34) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 553.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 553.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 553.0 Td (0.04) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 545.0 m 564 545.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 538.0 Td (tests/unit/optimization/test_commercial_raster.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 538.0 Td (6) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 538.0 Td (6) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 538.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 538.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 538.0 Td (0.13) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 530.0 m 564 530.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 523.0 Td (tests/unit/optimization/test_common_rules.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 523.0 Td (9) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 523.0 Td (9) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 523.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 523.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 523.0 Td (0.09) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 515.0 m 564 515.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 508.0 Td (tests/unit/optimization/test_comparison.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 508.0 Td (54) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 508.0 Td (54) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 508.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 508.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 508.0 Td (1.66) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 500.0 m 564 500.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 493.0 Td (tests/unit/optimization/test_comparison_contract.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 493.0 Td (2) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 493.0 Td (2) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 493.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 493.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 493.0 Td (0.02) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 485.0 m 564 485.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 478.0 Td (tests/unit/optimization/test_comparison_runner.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 478.0 Td (14) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 478.0 Td (4) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 478.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 478.0 Td (10) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 478.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 470.0 m 564 470.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 463.0 Td (tests/unit/optimization/test_comparison_snapshot.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 463.0 Td (24) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 463.0 Td (24) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 463.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 463.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 463.0 Td (0.03) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 455.0 m 564 455.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 448.0 Td (tests/unit/optimization/test_comparison_v2_contract.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 448.0 Td (49) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 448.0 Td (49) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 448.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 448.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 448.0 Td (0.11) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 440.0 m 564 440.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 433.0 Td (tests/unit/optimization/test_confirmation.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 433.0 Td (13) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 433.0 Td (13) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 433.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 433.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 433.0 Td (0.02) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 425.0 m 564 425.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 418.0 Td (tests/unit/optimization/test_engine_differentiation.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 418.0 Td (20) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 418.0 Td (20) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 418.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 418.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 418.0 Td (16.65) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 410.0 m 564 410.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 403.0 Td (tests/unit/optimization/test_engine_execution.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 403.0 Td (114) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 403.0 Td (114) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 403.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 403.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 403.0 Td (0.88) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 395.0 m 564 395.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 388.0 Td (tests/unit/optimization/test_experimental_cases.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 388.0 Td (23) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 388.0 Td (23) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 388.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 388.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 388.0 Td (0.79) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 380.0 m 564 380.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 373.0 Td (tests/unit/optimization/test_first_fit.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 373.0 Td (25) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 373.0 Td (25) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 373.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 373.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 373.0 Td (0.06) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 365.0 m 564 365.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 358.0 Td (tests/unit/optimization/test_geometric_preflight.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 358.0 Td (11) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 358.0 Td (11) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 358.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 358.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 358.0 Td (0.01) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 350.0 m 564 350.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 343.0 Td (tests/unit/optimization/test_hole_filling.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 343.0 Td (47) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 343.0 Td (47) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 343.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 343.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 343.0 Td (0.75) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 335.0 m 564 335.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 328.0 Td (tests/unit/optimization/test_hu_mat_001_trace.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 328.0 Td (2) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 328.0 Td (2) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 328.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 328.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 328.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 320.0 m 564 320.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 313.0 Td (tests/unit/optimization/test_isolated_worker.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 313.0 Td (7) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 313.0 Td (6) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 313.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 313.0 Td (1) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 313.0 Td (0.2) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 305.0 m 564 305.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 298.0 Td (tests/unit/optimization/test_largest_rectangle_equivalence.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 298.0 Td (17) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 298.0 Td (17) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 298.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 298.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 298.0 Td (2.52) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 290.0 m 564 290.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 283.0 Td (tests/unit/optimization/test_last_position.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 283.0 Td (10) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 283.0 Td (10) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 283.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 283.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 283.0 Td (0.55) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 275.0 m 564 275.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 268.0 Td (tests/unit/optimization/test_load_budget.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 268.0 Td (36) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 268.0 Td (36) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 268.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 268.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 268.0 Td (0.03) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 260.0 m 564 260.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 253.0 Td (tests/unit/optimization/test_metrics.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 253.0 Td (27) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 253.0 Td (27) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 253.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 253.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 253.0 Td (0.1) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 245.0 m 564 245.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 238.0 Td (tests/unit/optimization/test_ordering_event_limit.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 238.0 Td (4) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 238.0 Td (4) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 238.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 238.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 238.0 Td (0.01) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 230.0 m 564 230.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 223.0 Td (tests/unit/optimization/test_parallel_lab_budget.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 223.0 Td (3) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 223.0 Td (2) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 223.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 223.0 Td (1) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 223.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 215.0 m 564 215.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 208.0 Td (tests/unit/optimization/test_position_equivalence.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 208.0 Td (13) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 208.0 Td (13) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 208.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 208.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 208.0 Td (0.1) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 200.0 m 564 200.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 193.0 Td (tests/unit/optimization/test_preparation.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 193.0 Td (22) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 193.0 Td (22) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 193.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 193.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 193.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 185.0 m 564 185.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 178.0 Td (tests/unit/optimization/test_problem_contract.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 178.0 Td (24) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 178.0 Td (24) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 178.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 178.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 178.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 170.0 m 564 170.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 163.0 Td (tests/unit/optimization/test_resource_profile.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 163.0 Td (7) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 163.0 Td (6) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 163.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 163.0 Td (1) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 163.0 Td (0.06) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 155.0 m 564 155.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 148.0 Td (tests/unit/optimization/test_retazo_priority.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 148.0 Td (26) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 148.0 Td (26) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 148.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 148.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 148.0 Td (0.03) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 140.0 m 564 140.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 133.0 Td (tests/unit/optimization/test_rotation.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 133.0 Td (27) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 133.0 Td (27) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 133.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 133.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 133.0 Td (0.02) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 125.0 m 564 125.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 118.0 Td (tests/unit/optimization/test_run_admission.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 118.0 Td (17) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 118.0 Td (17) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 118.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 118.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 118.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 110.0 m 564 110.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 103.0 Td (tests/unit/optimization/test_run_geometry.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 103.0 Td (26) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 103.0 Td (26) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 103.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 103.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 103.0 Td (0.48) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 95.0 m 564 95.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 88.0 Td (tests/unit/optimization/test_scale_cases.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 88.0 Td (5) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 88.0 Td (5) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 88.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 88.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 88.0 Td (0.23) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 80.0 m 564 80.0 l S
+BT 0.40 0.43 0.50 rg /F1 8 Tf 48 24 Td (NewGlass - Pruebas unitarias del backend - p·gina 2 de 3) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 17621 >>
+stream
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 744.0 Td (tests/unit/optimization/test_sequential_runner.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 744.0 Td (26) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 744.0 Td (7) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 744.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 744.0 Td (19) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 744.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 736.0 m 564 736.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 729.0 Td (tests/unit/optimization/test_serialization.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 729.0 Td (3) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 729.0 Td (3) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 729.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 729.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 729.0 Td (0.07) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 721.0 m 564 721.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 714.0 Td (tests/unit/optimization/test_six_engines_scale_contract.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 714.0 Td (24) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 714.0 Td (24) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 714.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 714.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 714.0 Td (0.99) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 706.0 m 564 706.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 699.0 Td (tests/unit/optimization/test_soft_stop.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 699.0 Td (3) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 699.0 Td (3) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 699.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 699.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 699.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 691.0 m 564 691.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 684.0 Td (tests/unit/optimization/test_sp005_m5.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 684.0 Td (11) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 684.0 Td (11) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 684.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 684.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 684.0 Td (0.66) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 676.0 m 564 676.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 669.0 Td (tests/unit/optimization/test_sprint2_angles.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 669.0 Td (12) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 669.0 Td (12) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 669.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 669.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 669.0 Td (0.02) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 661.0 m 564 661.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 654.0 Td (tests/unit/optimization/test_sprint2_quality.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 654.0 Td (7) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 654.0 Td (7) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 654.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 654.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 654.0 Td (0.08) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 646.0 m 564 646.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 639.0 Td (tests/unit/optimization/test_stock.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 639.0 Td (7) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 639.0 Td (7) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 639.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 639.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 639.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 631.0 m 564 631.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 624.0 Td (tests/unit/optimization/test_stock_queries.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 624.0 Td (2) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 624.0 Td (2) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 624.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 624.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 624.0 Td (0.01) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 616.0 m 564 616.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 609.0 Td (tests/unit/optimization/test_stuck_order_reconciliation_unit.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 609.0 Td (13) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 609.0 Td (13) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 609.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 609.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 609.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 601.0 m 564 601.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 594.0 Td (tests/unit/optimization/test_supervision_contracts.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 594.0 Td (12) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 594.0 Td (12) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 594.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 594.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 594.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 586.0 m 564 586.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 579.0 Td (tests/unit/optimization/test_ta045_separation.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 579.0 Td (106) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 579.0 Td (106) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 579.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 579.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 579.0 Td (0.15) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 571.0 m 564 571.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 564.0 Td (tests/unit/optimization/test_ta047_feasibility_red.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 564.0 Td (10) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 564.0 Td (10) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 564.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 564.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 564.0 Td (0.01) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 556.0 m 564 556.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 549.0 Td (tests/unit/optimization/test_ta_qa_003_common.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 549.0 Td (32) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 549.0 Td (32) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 549.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 549.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 549.0 Td (0.04) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 541.0 m 564 541.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 534.0 Td (tests/unit/optimization/test_use_cases.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 534.0 Td (49) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 534.0 Td (49) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 534.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 534.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 534.0 Td (0.01) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 526.0 m 564 526.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 519.0 Td (tests/unit/optimization/test_visual_facts.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 519.0 Td (26) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 519.0 Td (26) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 519.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 519.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 519.0 Td (0.15) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 511.0 m 564 511.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 504.0 Td (tests/unit/optimization/test_visual_store.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 504.0 Td (5) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 504.0 Td (5) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 504.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 504.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 504.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 496.0 m 564 496.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 489.0 Td (tests/unit/optimization/test_worst_fit.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 489.0 Td (39) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 489.0 Td (39) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 489.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 489.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 489.0 Td (0.36) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 481.0 m 564 481.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 474.0 Td (tests/unit/shared/test_alembic_config.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 474.0 Td (2) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 474.0 Td (2) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 474.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 474.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 474.0 Td (0.01) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 466.0 m 564 466.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 459.0 Td (tests/unit/shared/test_config.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 459.0 Td (69) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 459.0 Td (69) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 459.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 459.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 459.0 Td (1.82) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 451.0 m 564 451.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 444.0 Td (tests/unit/shared/test_database_session.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 444.0 Td (5) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 444.0 Td (5) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 444.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 444.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 444.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 436.0 m 564 436.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 429.0 Td (tests/unit/shared/test_dev_server.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 429.0 Td (2) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 429.0 Td (2) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 429.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 429.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 429.0 Td (0.01) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 421.0 m 564 421.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 414.0 Td (tests/unit/shared/test_http_errors.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 414.0 Td (4) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 414.0 Td (4) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 414.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 414.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 414.0 Td (0.01) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 406.0 m 564 406.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 399.0 Td (tests/unit/shared/test_login_attempt_config.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 399.0 Td (19) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 399.0 Td (19) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 399.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 399.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 399.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 391.0 m 564 391.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 384.0 Td (tests/unit/shared/test_passwords.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 384.0 Td (14) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 384.0 Td (14) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 384.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 384.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 384.0 Td (1.97) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 376.0 m 564 376.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 369.0 Td (tests/unit/shared/test_tokens.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 369.0 Td (26) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 369.0 Td (26) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 369.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 369.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 369.0 Td (1.62) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 361.0 m 564 361.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 354.0 Td (tests/unit/test_autoscale_policy.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 354.0 Td (5) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 354.0 Td (5) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 354.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 354.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 354.0 Td (0.01) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 346.0 m 564 346.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 339.0 Td (tests/unit/test_backend_failure_summary.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 339.0 Td (2) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 339.0 Td (2) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 339.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 339.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 339.0 Td (0.03) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 331.0 m 564 331.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 324.0 Td (tests/unit/test_ci_contract.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 324.0 Td (4) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 324.0 Td (4) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 324.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 324.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 324.0 Td (0.03) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 316.0 m 564 316.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 309.0 Td (tests/unit/test_database_structure.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 309.0 Td (3) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 309.0 Td (3) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 309.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 309.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 309.0 Td (0.44) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 301.0 m 564 301.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 294.0 Td (tests/unit/test_diagnostico_despliegue.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 294.0 Td (5) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 294.0 Td (5) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 294.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 294.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 294.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 286.0 m 564 286.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 279.0 Td (tests/unit/test_limpiar_catalogo_pruebas.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 279.0 Td (8) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 279.0 Td (8) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 279.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 279.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 279.0 Td (0.26) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 271.0 m 564 271.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 264.0 Td (tests/unit/test_r1_models.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 264.0 Td (8) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 264.0 Td (8) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 264.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 264.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 264.0 Td (0.09) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 256.0 m 564 256.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 249.0 Td (tests/unit/test_r2_models.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 249.0 Td (4) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 249.0 Td (4) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 249.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 249.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 249.0 Td (0.05) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 241.0 m 564 241.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 234.0 Td (tests/unit/test_r3_models.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 234.0 Td (9) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 234.0 Td (9) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 234.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 234.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 234.0 Td (0.04) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 226.0 m 564 226.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 219.0 Td (tests/unit/test_r4_models.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 219.0 Td (9) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 219.0 Td (9) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 219.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 219.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 219.0 Td (0.05) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 211.0 m 564 211.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 204.0 Td (tests/unit/users/test_layer_dependencies.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 204.0 Td (3) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 204.0 Td (3) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 204.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 204.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 204.0 Td (0.01) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 196.0 m 564 196.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 189.0 Td (tests/unit/users/test_role_use_cases.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 189.0 Td (10) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 189.0 Td (10) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 189.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 189.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 189.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 181.0 m 564 181.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 174.0 Td (tests/unit/users/test_rules.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 174.0 Td (35) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 174.0 Td (35) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 174.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 174.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 174.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 166.0 m 564 166.0 l S
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 48.0 159.0 Td (tests/unit/users/test_use_cases.py) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 344.0 159.0 Td (34) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 384.0 159.0 Td (34) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 429.0 159.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 479.0 159.0 Td (0) Tj ET
+BT 0.09 0.11 0.16 rg /F1 8.5 Tf 519.0 159.0 Td (0.0) Tj ET
+0.86 0.88 0.91 RG 0.5 w 48 151.0 m 564 151.0 l S
+BT 0.10 0.32 0.65 rg /F2 13 Tf 48.0 132.0 Td (Pruebas fallidas) Tj ET
+0.86 0.88 0.91 RG 0.8 w 48 126.0 m 564 126.0 l S
+BT 0.09 0.11 0.16 rg /F1 10 Tf 48.0 112.0 Td (Ninguna.) Tj ET
+BT 0.40 0.43 0.50 rg /F1 8 Tf 48 24 Td (NewGlass - Pruebas unitarias del backend - p·gina 3 de 3) Tj ET
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000133 00000 n 
+0000000230 00000 n 
+0000000332 00000 n 
+0000000468 00000 n 
+0000014845 00000 n 
+0000014981 00000 n 
+0000034626 00000 n 
+0000034763 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+52438
+%%EOF

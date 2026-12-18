@@ -1,0 +1,1258 @@
+{
+  "tipo": "unitarias",
+  "titulo": "Pruebas unitarias del backend",
+  "descripcion": "Dominio, casos de uso y motores de optimización probados de forma aislada, sin base de datos real.",
+  "estado": "APROBADO",
+  "comandos": [
+    "python -m pytest tests/unit tests/optimization --ignore=tests/unit/optimization/test_comparison_runner.py --ignore=tests/unit/optimization/test_sequential_runner.py",
+    "python -m pytest tests/unit/optimization/test_comparison_runner.py",
+    "python -m pytest tests/unit/optimization/test_sequential_runner.py"
+  ],
+  "codigos_salida": [
+    0,
+    0,
+    0
+  ],
+  "resumen": {
+    "total": 2344,
+    "aprobadas": 2312,
+    "fallidas": 0,
+    "errores": 0,
+    "omitidas": 32,
+    "duracion_s": 55.8
+  },
+  "archivos": [
+    {
+      "archivo": "tests/optimization/test_placement.py",
+      "total": 97,
+      "aprobadas": 97,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/optimization/test_raster_mask.py",
+      "total": 21,
+      "aprobadas": 21,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/optimization/test_rasterize_material.py",
+      "total": 16,
+      "aprobadas": 16,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.18
+    },
+    {
+      "archivo": "tests/optimization/test_rasterize_polygon.py",
+      "total": 19,
+      "aprobadas": 19,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.1
+    },
+    {
+      "archivo": "tests/optimization/test_rasterize_standard.py",
+      "total": 24,
+      "aprobadas": 24,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.02
+    },
+    {
+      "archivo": "tests/unit/authentication/test_client_ip.py",
+      "total": 9,
+      "aprobadas": 9,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/authentication/test_layer_dependencies.py",
+      "total": 3,
+      "aprobadas": 3,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/authentication/test_login_attempt_store.py",
+      "total": 7,
+      "aprobadas": 7,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.09
+    },
+    {
+      "archivo": "tests/unit/authentication/test_login_attempt_use_case.py",
+      "total": 10,
+      "aprobadas": 10,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/authentication/test_login_attempts_policy.py",
+      "total": 18,
+      "aprobadas": 18,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/authentication/test_permission_catalog.py",
+      "total": 5,
+      "aprobadas": 5,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/authentication/test_permission_seed.py",
+      "total": 10,
+      "aprobadas": 10,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.08
+    },
+    {
+      "archivo": "tests/unit/authentication/test_use_cases.py",
+      "total": 11,
+      "aprobadas": 11,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/authentication/test_username.py",
+      "total": 26,
+      "aprobadas": 26,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/clients/test_layer_dependencies.py",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/clients/test_use_cases.py",
+      "total": 36,
+      "aprobadas": 36,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.02
+    },
+    {
+      "archivo": "tests/unit/events/test_server_events.py",
+      "total": 8,
+      "aprobadas": 8,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 6.31
+    },
+    {
+      "archivo": "tests/unit/inventory/test_catalog.py",
+      "total": 35,
+      "aprobadas": 35,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.03
+    },
+    {
+      "archivo": "tests/unit/inventory/test_geometry.py",
+      "total": 169,
+      "aprobadas": 169,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/inventory/test_movement_history.py",
+      "total": 7,
+      "aprobadas": 7,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/inventory/test_movement_model.py",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/inventory/test_service.py",
+      "total": 134,
+      "aprobadas": 134,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.12
+    },
+    {
+      "archivo": "tests/unit/inventory/test_writeoff.py",
+      "total": 19,
+      "aprobadas": 19,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/modules/orders/application/test_order_quantity_limit.py",
+      "total": 11,
+      "aprobadas": 11,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/modules/orders/application/test_piece_fit.py",
+      "total": 3,
+      "aprobadas": 3,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/modules/orders/application/test_preview_import.py",
+      "total": 19,
+      "aprobadas": 19,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/modules/orders/application/test_use_cases.py",
+      "total": 27,
+      "aprobadas": 27,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.02
+    },
+    {
+      "archivo": "tests/unit/modules/orders/domain/test_bulk_import.py",
+      "total": 52,
+      "aprobadas": 52,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/modules/orders/domain/test_domain_geometry.py",
+      "total": 21,
+      "aprobadas": 21,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/modules/orders/domain/test_polygon_construction.py",
+      "total": 13,
+      "aprobadas": 13,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/modules/orders/infrastructure/test_spreadsheet_reader.py",
+      "total": 33,
+      "aprobadas": 33,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.45
+    },
+    {
+      "archivo": "tests/unit/modules/orders/test_layer_dependencies.py",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/optimization/test_accept_run_load_limits.py",
+      "total": 12,
+      "aprobadas": 12,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.16
+    },
+    {
+      "archivo": "tests/unit/optimization/test_beam_memory.py",
+      "total": 9,
+      "aprobadas": 9,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.5
+    },
+    {
+      "archivo": "tests/unit/optimization/test_beam_memory_incremental.py",
+      "total": 13,
+      "aprobadas": 13,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 4.88
+    },
+    {
+      "archivo": "tests/unit/optimization/test_beam_search.py",
+      "total": 6,
+      "aprobadas": 6,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.34
+    },
+    {
+      "archivo": "tests/unit/optimization/test_beam_search_independent.py",
+      "total": 12,
+      "aprobadas": 12,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.05
+    },
+    {
+      "archivo": "tests/unit/optimization/test_beam_search_t02.py",
+      "total": 13,
+      "aprobadas": 13,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 1.11
+    },
+    {
+      "archivo": "tests/unit/optimization/test_best_fit.py",
+      "total": 23,
+      "aprobadas": 23,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.03
+    },
+    {
+      "archivo": "tests/unit/optimization/test_best_residual_fit.py",
+      "total": 34,
+      "aprobadas": 34,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.04
+    },
+    {
+      "archivo": "tests/unit/optimization/test_commercial_raster.py",
+      "total": 6,
+      "aprobadas": 6,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.13
+    },
+    {
+      "archivo": "tests/unit/optimization/test_common_rules.py",
+      "total": 9,
+      "aprobadas": 9,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.09
+    },
+    {
+      "archivo": "tests/unit/optimization/test_comparison.py",
+      "total": 54,
+      "aprobadas": 54,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 1.66
+    },
+    {
+      "archivo": "tests/unit/optimization/test_comparison_contract.py",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.02
+    },
+    {
+      "archivo": "tests/unit/optimization/test_comparison_runner.py",
+      "total": 14,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 10,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/optimization/test_comparison_snapshot.py",
+      "total": 24,
+      "aprobadas": 24,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.03
+    },
+    {
+      "archivo": "tests/unit/optimization/test_comparison_v2_contract.py",
+      "total": 49,
+      "aprobadas": 49,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.11
+    },
+    {
+      "archivo": "tests/unit/optimization/test_confirmation.py",
+      "total": 13,
+      "aprobadas": 13,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.02
+    },
+    {
+      "archivo": "tests/unit/optimization/test_engine_differentiation.py",
+      "total": 20,
+      "aprobadas": 20,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 16.65
+    },
+    {
+      "archivo": "tests/unit/optimization/test_engine_execution.py",
+      "total": 114,
+      "aprobadas": 114,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.88
+    },
+    {
+      "archivo": "tests/unit/optimization/test_experimental_cases.py",
+      "total": 23,
+      "aprobadas": 23,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.79
+    },
+    {
+      "archivo": "tests/unit/optimization/test_first_fit.py",
+      "total": 25,
+      "aprobadas": 25,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.06
+    },
+    {
+      "archivo": "tests/unit/optimization/test_geometric_preflight.py",
+      "total": 11,
+      "aprobadas": 11,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/optimization/test_hole_filling.py",
+      "total": 47,
+      "aprobadas": 47,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.75
+    },
+    {
+      "archivo": "tests/unit/optimization/test_hu_mat_001_trace.py",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/optimization/test_isolated_worker.py",
+      "total": 7,
+      "aprobadas": 6,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 1,
+      "segundos": 0.2
+    },
+    {
+      "archivo": "tests/unit/optimization/test_largest_rectangle_equivalence.py",
+      "total": 17,
+      "aprobadas": 17,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 2.52
+    },
+    {
+      "archivo": "tests/unit/optimization/test_last_position.py",
+      "total": 10,
+      "aprobadas": 10,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.55
+    },
+    {
+      "archivo": "tests/unit/optimization/test_load_budget.py",
+      "total": 36,
+      "aprobadas": 36,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.03
+    },
+    {
+      "archivo": "tests/unit/optimization/test_metrics.py",
+      "total": 27,
+      "aprobadas": 27,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.1
+    },
+    {
+      "archivo": "tests/unit/optimization/test_ordering_event_limit.py",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/optimization/test_parallel_lab_budget.py",
+      "total": 3,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 1,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/optimization/test_position_equivalence.py",
+      "total": 13,
+      "aprobadas": 13,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.1
+    },
+    {
+      "archivo": "tests/unit/optimization/test_preparation.py",
+      "total": 22,
+      "aprobadas": 22,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/optimization/test_problem_contract.py",
+      "total": 24,
+      "aprobadas": 24,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/optimization/test_resource_profile.py",
+      "total": 7,
+      "aprobadas": 6,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 1,
+      "segundos": 0.06
+    },
+    {
+      "archivo": "tests/unit/optimization/test_retazo_priority.py",
+      "total": 26,
+      "aprobadas": 26,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.03
+    },
+    {
+      "archivo": "tests/unit/optimization/test_rotation.py",
+      "total": 27,
+      "aprobadas": 27,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.02
+    },
+    {
+      "archivo": "tests/unit/optimization/test_run_admission.py",
+      "total": 17,
+      "aprobadas": 17,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/optimization/test_run_geometry.py",
+      "total": 26,
+      "aprobadas": 26,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.48
+    },
+    {
+      "archivo": "tests/unit/optimization/test_scale_cases.py",
+      "total": 5,
+      "aprobadas": 5,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.23
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "total": 26,
+      "aprobadas": 7,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 19,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/optimization/test_serialization.py",
+      "total": 3,
+      "aprobadas": 3,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.07
+    },
+    {
+      "archivo": "tests/unit/optimization/test_six_engines_scale_contract.py",
+      "total": 24,
+      "aprobadas": 24,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.99
+    },
+    {
+      "archivo": "tests/unit/optimization/test_soft_stop.py",
+      "total": 3,
+      "aprobadas": 3,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sp005_m5.py",
+      "total": 11,
+      "aprobadas": 11,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.66
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sprint2_angles.py",
+      "total": 12,
+      "aprobadas": 12,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.02
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sprint2_quality.py",
+      "total": 7,
+      "aprobadas": 7,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.08
+    },
+    {
+      "archivo": "tests/unit/optimization/test_stock.py",
+      "total": 7,
+      "aprobadas": 7,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/optimization/test_stock_queries.py",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/optimization/test_stuck_order_reconciliation_unit.py",
+      "total": 13,
+      "aprobadas": 13,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/optimization/test_supervision_contracts.py",
+      "total": 12,
+      "aprobadas": 12,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/optimization/test_ta045_separation.py",
+      "total": 106,
+      "aprobadas": 106,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.15
+    },
+    {
+      "archivo": "tests/unit/optimization/test_ta047_feasibility_red.py",
+      "total": 10,
+      "aprobadas": 10,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/optimization/test_ta_qa_003_common.py",
+      "total": 32,
+      "aprobadas": 32,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.04
+    },
+    {
+      "archivo": "tests/unit/optimization/test_use_cases.py",
+      "total": 49,
+      "aprobadas": 49,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/optimization/test_visual_facts.py",
+      "total": 26,
+      "aprobadas": 26,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.15
+    },
+    {
+      "archivo": "tests/unit/optimization/test_visual_store.py",
+      "total": 5,
+      "aprobadas": 5,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/optimization/test_worst_fit.py",
+      "total": 39,
+      "aprobadas": 39,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.36
+    },
+    {
+      "archivo": "tests/unit/shared/test_alembic_config.py",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/shared/test_config.py",
+      "total": 69,
+      "aprobadas": 69,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 1.82
+    },
+    {
+      "archivo": "tests/unit/shared/test_database_session.py",
+      "total": 5,
+      "aprobadas": 5,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/shared/test_dev_server.py",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/shared/test_http_errors.py",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/shared/test_login_attempt_config.py",
+      "total": 19,
+      "aprobadas": 19,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/shared/test_passwords.py",
+      "total": 14,
+      "aprobadas": 14,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 1.97
+    },
+    {
+      "archivo": "tests/unit/shared/test_tokens.py",
+      "total": 26,
+      "aprobadas": 26,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 1.62
+    },
+    {
+      "archivo": "tests/unit/test_autoscale_policy.py",
+      "total": 5,
+      "aprobadas": 5,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/test_backend_failure_summary.py",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.03
+    },
+    {
+      "archivo": "tests/unit/test_ci_contract.py",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.03
+    },
+    {
+      "archivo": "tests/unit/test_database_structure.py",
+      "total": 3,
+      "aprobadas": 3,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.44
+    },
+    {
+      "archivo": "tests/unit/test_diagnostico_despliegue.py",
+      "total": 5,
+      "aprobadas": 5,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/test_limpiar_catalogo_pruebas.py",
+      "total": 8,
+      "aprobadas": 8,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.26
+    },
+    {
+      "archivo": "tests/unit/test_r1_models.py",
+      "total": 8,
+      "aprobadas": 8,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.09
+    },
+    {
+      "archivo": "tests/unit/test_r2_models.py",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.05
+    },
+    {
+      "archivo": "tests/unit/test_r3_models.py",
+      "total": 9,
+      "aprobadas": 9,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.04
+    },
+    {
+      "archivo": "tests/unit/test_r4_models.py",
+      "total": 9,
+      "aprobadas": 9,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.05
+    },
+    {
+      "archivo": "tests/unit/users/test_layer_dependencies.py",
+      "total": 3,
+      "aprobadas": 3,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/users/test_role_use_cases.py",
+      "total": 10,
+      "aprobadas": 10,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/users/test_rules.py",
+      "total": 35,
+      "aprobadas": 35,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    },
+    {
+      "archivo": "tests/unit/users/test_use_cases.py",
+      "total": 34,
+      "aprobadas": 34,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.0
+    }
+  ],
+  "fallos": [],
+  "omitidas": [
+    {
+      "archivo": "tests/unit/optimization/test_isolated_worker.py",
+      "prueba": "test_two_lanes_cannot_share_one_resource_budget",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Requires Linux directory flock"
+    },
+    {
+      "archivo": "tests/unit/optimization/test_parallel_lab_budget.py",
+      "prueba": "test_each_lane_admits_at_most_one_worker",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Linux abstract sockets"
+    },
+    {
+      "archivo": "tests/unit/optimization/test_resource_profile.py",
+      "prueba": "test_sequential_preflight_does_not_reserve_the_live_supervisor_twice",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_comparison_runner.py",
+      "prueba": "test_three_real_engines_enter_together_and_match_direct_results[EXP-SMALL-001]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_comparison_runner.py",
+      "prueba": "test_three_real_engines_enter_together_and_match_direct_results[EXP-MEDIUM-001]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_comparison_runner.py",
+      "prueba": "test_three_real_engines_enter_together_and_match_direct_results[EXP-COMPLEX-001]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_comparison_runner.py",
+      "prueba": "test_crashed_worker_does_not_erase_the_other_two",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_comparison_runner.py",
+      "prueba": "test_address_space_limit_rejects_worker_allocation_and_preserves_others",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_comparison_runner.py",
+      "prueba": "test_unresponsive_startup_is_terminated_and_joined",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_comparison_runner.py",
+      "prueba": "test_calculation_timeout_is_not_reported_as_no_fit",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_comparison_runner.py",
+      "prueba": "test_closing_consumer_terminates_owned_workers",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_comparison_runner.py",
+      "prueba": "test_global_deadline_terminates_workers_even_before_startup_deadline",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_comparison_runner.py",
+      "prueba": "test_aggregate_memory_budget_stops_all_workers_and_joins_them",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_checkpoint_cancel_runs_without_observation_and_exits_cleanly",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_owned_descendant_is_accounted_and_stopped_on_close",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_productive_six_are_sequential_isolated_and_stopped",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_individual_startup_is_bounded_without_dispatching_simultaneously",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_individual_calculation_includes_blocked_observer_wall_time",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_global_deadline_marks_queued_never_dispatched_and_stops_while_consumer_is_paused",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_fault_isolation_and_real_address_space_limit[crash_hf-EXECUTION_FAILED]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_fault_isolation_and_real_address_space_limit[oversize_hf-EXECUTION_FAILED]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_fault_isolation_and_real_address_space_limit[excessive_memory_hf-MEMORY_BUDGET_EXCEEDED]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_aggregate_rss_aborts_global_queue_with_real_processes",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_cancel_and_explicit_close_stop_owned_processes",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_same_instance_rejects_overlap_and_can_reuse_after_verified_close",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_retention_handoff_does_not_allocate_a_second_window",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_observer_transport_failure_is_explicit_and_does_not_change_solution",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_terminating_owned_worker_does_not_erase_other_five",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_m6_native_resource_reason_survives_process_transport[options0-EXPANSION_LIMIT]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_m6_native_resource_reason_survives_process_transport[options1-GEOMETRY_PROBE_LIMIT]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_m6_native_resource_reason_survives_process_transport[options2-STATE_MEMORY_LIMIT]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    },
+    {
+      "archivo": "tests/unit/optimization/test_sequential_runner.py",
+      "prueba": "test_m6_native_resource_reason_survives_process_transport[options3-TIME_LIMIT]",
+      "estado": "omitida",
+      "segundos": 0.0,
+      "mensaje": "Solo Linux: lanza procesos reales y los vigila con /proc (procfs), límites de resource y SIGKILL, que Windows no ofrece. En CI (Ubuntu) se ejecuta siempre."
+    }
+  ],
+  "fecha": "2026-12-18 12:15:16 (hora de Lima)",
+  "entorno": {
+    "sistema": "Windows 10",
+    "python": "3.11.9",
+    "cpus": 32
+  }
+}
